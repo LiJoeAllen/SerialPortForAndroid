@@ -9,6 +9,33 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
+ * 尝试对串口设备文件授予 666 权限。
+ *
+ * 依次尝试三种方式：
+ *   1. `su -c chmod 666 <path>`
+ *   2. `su 0 chmod 666 <path>`
+ *   3. 直接 `chmod 666 <path>`（设备已 root 或无 su 时兜底）
+ */
+private fun grantFilePermission(path: String) {
+    val commands = listOf(
+        arrayOf("su", "-c", "chmod", "666", path),
+        arrayOf("su", "0", "chmod", "666", path),
+        arrayOf("chmod", "666", path)
+    )
+    for (cmd in commands) {
+        try {
+            val process = ProcessBuilder(*cmd)
+                .redirectErrorStream(true)
+                .start()
+            val code = process.waitFor()
+            if (code == 0) return
+        } catch (_: Exception) {
+            // 继续尝试下一种方式
+        }
+    }
+}
+
+/**
  * 串口操作入口类。
  *
  * 提供 Builder 模式构建串口参数，支持链式调用。
@@ -54,11 +81,15 @@ class SerialPort private constructor(
      */
     @Throws(IOException::class)
     fun open(): FileDescriptor {
-        // 校验设备文件是否存在且可读写
         val device = File(path)
         if (!device.exists()) {
             throw IOException("设备文件不存在: $path")
         }
+
+        // 授予串口设备 666 读写权限（适合 su / root 环境）
+        grantFilePermission(path)
+
+        // 校验文件是否可读写
         if (!device.canRead() || !device.canWrite()) {
             throw IOException("设备文件不可读或不可写: $path")
         }
