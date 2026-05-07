@@ -23,8 +23,8 @@
 #include <fcntl.h>
 #include <sys/ioctl.h>
 #include <sys/select.h>
-#include <asm/termios.h>      // termios2, TCGETS2, TCSETS2
-#include <linux/tty.h>        // TIOCM_*, TCFLSH
+#include <asm/termios.h>      // termios2、TCGETS2、TCSETS2
+#include <linux/tty.h>        // TIOCM_*、TCFLSH
 #include <jni.h>
 #include <android/log.h>
 
@@ -33,11 +33,20 @@
 
 #endif //MY_APPLICATION_SERIALPORT_H
 
-// ============================= JNI 入口点 =============================
+// ======================== JNI 桥接函数 ============================
 
 /**
- * 由 SerialPort.nativeOpen() 调用的原生方法
- * 成功时返回 java.io.FileDescriptor，失败时抛出 IOException。
+ * 打开串口设备 —— 由 SerialPort.nativeOpen() 调用。
+ *
+ * 流程：
+ *   1. 将 Java 字符串路径转为 C++ 字符串
+ *   2. open() 打开设备文件
+ *   3. 用 termios2 配置波特率、数据位、停止位、校验、流控、超时
+ *   4. 刷新缓冲区 + DTR/RTS 脉冲（冷启动可靠性）
+ *   5. 构造 java.io.FileDescriptor 对象，将原生 fd 注入其中
+ *
+ * @return 包含原生 fd 的 java.io.FileDescriptor 对象
+ * @throws IOException 任何错误时抛出
  */
 extern "C" JNIEXPORT jobject
 
@@ -47,39 +56,39 @@ Java_serialport_android_SerialPort_nativeOpen(JNIEnv *env, jobject thiz,
                                               jint dataBits,
                                               jint parity, jint flowCon, jint flags) {
     try {
-        // 1. 转换 Java 字符串
-        if (!path) throw std::runtime_error("路径为空");
+        // 1. 将 Java 字符串转为 C++ 字符串
+        if (!path) throw std::runtime_error("串口路径为空");
         const char *path_utf = env->GetStringUTFChars(path, nullptr);
         if (!path_utf) throw std::runtime_error("获取路径字符串失败");
         std::string device{path_utf};
         env->ReleaseStringUTFChars(path, path_utf);
 
-        // 2. 打开设备
-        LOGD("打开 %s flags=0x%x", device.c_str(), O_RDWR | flags);
+        // 2. 以读写模式打开设备
+        LOGD("正在打开 %s flags=0x%x", device.c_str(), O_RDWR | flags);
         ScopedFd fd{open(device.c_str(), O_RDWR | flags)};
         if (fd.get() < 0)
             throw std::runtime_error(std::string{"无法打开 "} + device + ": " + strerror(errno));
 
-        // 3. 构建配置
-        //    为了可读性，将负超时视为经典阻塞模式 (VMIN=1, VTIME=0)。
-        //    Java 方法签名在此处不携带超时参数；如果添加，相应计算 vmin/vtime。
+        // 3. 构建串口配置参数
+        //      VMIN=0   → 非阻塞，立即返回可用字节
+        //      VTIME=5  → 字节间超时 0.5 秒（单位：十分之一秒）
         SerialConfig cfg{
                 .baudrate     = static_cast<speed_t>(baudrate),
                 .data_bits    = dataBits,
                 .stop_bits    = stopBits,
                 .parity       = parity,
                 .flow_control = flowCon,
-                .vmin         = 0,   // 非阻塞（立即返回可用字节）
-                .vtime        = 5    // 0.5 秒字节间超时（单位：十分之一秒）
+                .vmin         = 0,
+                .vtime        = 5,
         };
         configure_port(fd.get(), cfg);
 
-        // 4. 冷启动可靠性调整
+        // 4. 冷启动可靠性处理：刷新缓冲区 + 复位 DTR/RTS
         port_flush(fd.get());
         port_pulse_dtr_rts(fd.get());
         port_flush(fd.get());
 
-        // 5. 构建 FileDescriptor 对象并转移所有权
+        // 5. 构造 java.io.FileDescriptor 并将原生 fd 注入 descriptor 字段
         jclass fdClass = env->FindClass("java/io/FileDescriptor");
         jmethodID init = env->GetMethodID(fdClass, "<init>", "()V");
         jfieldID descFld = env->GetFieldID(fdClass, "descriptor", "I");
@@ -90,14 +99,16 @@ Java_serialport_android_SerialPort_nativeOpen(JNIEnv *env, jobject thiz,
         return jfd;
 
     } catch (const std::exception &e) {
-        LOGE("open() 异常: %s", e.what());
+        LOGE("open() 出现异常: %s", e.what());
         throw_io_exception(env, e.what());
         return nullptr;
     }
 }
 
 /**
- * 关闭与 Java SerialPort 对象关联的串口。
+ * 关闭串口 —— 由 SerialPort.nativeClose() 调用。
+ *
+ * 从 Java 层的 SerialPort.mFd 中提取文件描述符并 close()。
  */
 extern "C" JNIEXPORT void JNICALL
 Java_serialport_android_SerialPort_nativeClose(JNIEnv
@@ -113,18 +124,21 @@ jobject mFd = env->GetObjectField(thiz, mFdField);
 if (!mFd) return;
 int fd = env->GetIntField(mFd, descField);
 if (fd >= 0) {
-LOGD("关闭(fd=%d)", fd);
+LOGD("正在关闭串口(fd=%d)", fd);
 close(fd);
 }
 }
 
 /**
- * 检查底层串行设备是否仍然可访问。
- * 如果文件描述符似乎有效，返回 JNI_TRUE (1)，否则返回 JNI_FALSE。
+ * 检查串口设备是否在线 —— 由 SerialPort.nativeIsDeviceOnline() 调用。
+ *
+ * 通过 select() 零超时检测 + 零字节 peek 读取判断文件描述符是否仍然有效。
+ *
+ * @return JNI_TRUE 表示设备在线，JNI_FALSE 表示已断开
  */
 extern "C" JNIEXPORT jboolean
 JNICALL
-        Java_serialport_android_SerialPort_nativeIsDeviceOnline(JNIEnv * env, jobject
+Java_serialport_android_SerialPort_nativeIsDeviceOnline(JNIEnv * env, jobject
 thiz) {
 jclass serialClass = env->GetObjectClass(thiz);
 jfieldID mFdField = env->GetFieldID(serialClass, "mFd", "Ljava/io/FileDescriptor;");
@@ -138,7 +152,7 @@ int fd = env->GetIntField(mFd, descField);
 if (fd < 0) return
 JNI_FALSE;
 
-// 使用 select() 零超时检查 fd 是否有效
+// 用 select() 零超时检查 fd 是否可读
 fd_set rfds;
 FD_ZERO(&rfds);
 FD_SET(fd, &rfds
@@ -147,18 +161,18 @@ timeval tv{0, 0};
 
 int ret = select(fd + 1, &rfds, nullptr, nullptr, &tv);
 if (ret < 0) {
-LOGD("isDeviceOnline: select 错误 %d (%s)", errno,
+LOGD("设备在线检查: select 返回错误 %d (%s)", errno,
 strerror(errno)
 );
 return
 JNI_FALSE;
 }
 
-// Peek 读取 — 尝试读取 0 字节以查看 fd 是否仍然存活
+// 尝试零字节读取 —— 如果返回 EBADF 说明 fd 已失效
 if (
 read(fd,
 nullptr, 0) < 0 && errno == EBADF) {
-LOGD("isDeviceOnline: peek 读取遇到 EBADF");
+LOGD("设备在线检查: 读取返回 EBADF，设备已断开");
 return
 JNI_FALSE;
 }
