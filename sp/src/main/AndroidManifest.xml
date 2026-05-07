@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 串口通信所需权限 -->
+    <uses-permission android:name="android.permission.ACCESS_SUPERUSER" />
+
+    <!-- Android 13+ (API 33+) 不再使用 READ/WRITE_EXTERNAL_STORAGE -->
+    <!-- 如果需要访问所有文件（包括设备文件），使用 MANAGE_EXTERNAL_STORAGE -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+</manifest>
