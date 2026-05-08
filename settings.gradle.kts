@@ -32,3 +32,7 @@ dependencyResolutionManagement {
 rootProject.name = "SerialPortForAndroid"
 include(":sp")
 include(":app")
+include(":mcu-core")
+include(":mcu-protocol")
+include(":mcu-transport")
+include(":mcu-device")

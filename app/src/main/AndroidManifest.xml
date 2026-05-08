@@ -2,17 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission
-        android:name="android.permission.health.WRITE_EXERCISE"
-        tools:ignore="HealthConnectPolicy" />
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <uses-permission
-        android:name="android.permission.health.READ_EXERCISE"
-        tools:ignore="HealthConnectPolicy" />
-    <uses-permission
-        android:name="android.permission.health.READ_EXERCISE_ROUTES"
-        tools:ignore="HealthConnectPolicy" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- 串口通信相关权限 -->
     <uses-permission android:name="android.permission.ACCESS_SUPERUSER" />
 
@@ -35,9 +32,6 @@
             tools:ignore="RedundantLabel">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-
-                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>

@@ -42,6 +42,10 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(project(":sp"))
+    implementation(project(":mcu-core"))
+    implementation(project(":mcu-protocol"))
+    implementation(project(":mcu-transport"))
+    implementation(project(":mcu-device"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)

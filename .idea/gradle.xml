@@ -10,6 +10,10 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
+            <option value="$PROJECT_DIR$/mcu-core" />
+            <option value="$PROJECT_DIR$/mcu-device" />
+            <option value="$PROJECT_DIR$/mcu-protocol" />
+            <option value="$PROJECT_DIR$/mcu-transport" />
             <option value="$PROJECT_DIR$/sp" />
           </set>
         </option>
