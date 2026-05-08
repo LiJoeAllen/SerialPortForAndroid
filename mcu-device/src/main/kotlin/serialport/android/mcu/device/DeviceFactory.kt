@@ -2,6 +2,12 @@ package serialport.android.mcu.device
 
 import serialport.android.mcu.core.FrameParser
 import serialport.android.mcu.core.Protocol
+import serialport.android.mcu.core.Transport
+import serialport.android.mcu.device.freezer.FreezerV101Protocol
+import serialport.android.mcu.device.jy_m401.JY_M401Protocol
+import serialport.android.mcu.device.m109e.M109EProtocol
+import serialport.android.mcu.device.wt24.WT24Protocol
+import serialport.android.mcu.protocol.FixedLengthFrameParser
 import serialport.android.mcu.protocol.ModbusRtuProtocol
 import serialport.android.mcu.transport.SerialTransport
 
@@ -57,6 +63,22 @@ object DeviceFactory {
         )
     }
 
+    /**
+     * 使用预构建的 Transport 创建控制器。
+     * 适用于需要自定义传输层装饰（如重连、日志监控）的场景。
+     */
+    fun create(
+        transport: Transport,
+        protocol: Protocol,
+        frameParser: FrameParser? = null,
+    ): DeviceController {
+        return DeviceController(
+            transport = transport,
+            protocol = protocol,
+            frameParser = frameParser
+        )
+    }
+
     /** 使用 ModBus RTU 协议的快捷创建。 */
     fun createModbus(
         path: String,
@@ -70,5 +92,30 @@ object DeviceFactory {
             protocol = protocol,
             frameParser = null, // ModBus 靠 CRC 校验和帧间超时分帧，不需要帧解析器
         )
+    }
+
+    /** 创建 JY-M401 锁控板。 */
+    fun createJY_M401(path: String, baudRate: Int = 9600): DeviceController {
+        return create(path = path, baudRate = baudRate, protocol = JY_M401Protocol)
+    }
+
+    /** 创建 M109E 售货机控制卡（20 字节定长帧）。 */
+    fun createM109E(path: String, baudRate: Int = 9600, slaveId: Int = 1): DeviceController {
+        return create(
+            path = path,
+            baudRate = baudRate,
+            protocol = M109EProtocol(slaveId = slaveId),
+            frameParser = FixedLengthFrameParser(frameLength = 20),
+        )
+    }
+
+    /** 创建小冻柜驱动板 V101。 */
+    fun createFreezerV101(path: String, baudRate: Int = 9600): DeviceController {
+        return create(path = path, baudRate = baudRate, protocol = FreezerV101Protocol)
+    }
+
+    /** 创建 WT24 格子柜锁控板。 */
+    fun createWT24(path: String, baudRate: Int = 9600): DeviceController {
+        return create(path = path, baudRate = baudRate, protocol = WT24Protocol)
     }
 }

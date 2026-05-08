@@ -77,23 +77,34 @@ import serialport.android.mcu.core.HeaterStatus
 import serialport.android.mcu.core.Protocol
 import serialport.android.mcu.core.Transport
 import serialport.android.mcu.device.DeviceController
+import serialport.android.mcu.device.DeviceFactory
+import serialport.android.mcu.device.DeviceManager
 import serialport.android.mcu.device.RetryPolicy
 import serialport.android.mcu.device.debug.FrameAnalyzer
 import serialport.android.mcu.device.debug.HexMonitor
 import serialport.android.mcu.device.debug.SerialLogger
+import serialport.android.mcu.device.freezer.FreezerV101Device
+import serialport.android.mcu.device.freezer.FreezerV101Protocol
 import serialport.android.mcu.device.heater.HeaterDevice
 import serialport.android.mcu.device.heater.QueryStatus
 import serialport.android.mcu.device.heater.SetTemp
 import serialport.android.mcu.device.heater.SimpleHeaterProtocol
 import serialport.android.mcu.device.heater.TempReport
+import serialport.android.mcu.device.jy_m401.JY_M401Device
+import serialport.android.mcu.device.jy_m401.JY_M401Protocol
+import serialport.android.mcu.device.m109e.M109EDevice
+import serialport.android.mcu.device.m109e.M109EProtocol
 import serialport.android.mcu.device.ota.FirmwareInfo
 import serialport.android.mcu.device.ota.OtaManager
 import serialport.android.mcu.device.ota.OtaProgress
 import serialport.android.mcu.device.ota.OtaState
 import serialport.android.mcu.device.ota.SimpleHeaterOtaFrameProtocol
 import serialport.android.mcu.device.ota.SimpleHeaterOtaProtocol
+import serialport.android.mcu.device.wt24.WT24Device
+import serialport.android.mcu.device.wt24.WT24Protocol
 import serialport.android.mcu.protocol.Crc16Modbus
 import serialport.android.mcu.protocol.DslCommandPayload
+import serialport.android.mcu.protocol.FixedLengthFrameParser
 import serialport.android.mcu.protocol.ModbusRtuProtocol
 import serialport.android.mcu.protocol.defineProtocol
 import serialport.android.mcu.transport.BleTransport
@@ -118,6 +129,10 @@ private enum class ProtocolType(val label: String) {
     HEATER("加热器协议"),
     MODBUS("ModBus RTU"),
     DSL("DSL 自定义"),
+    JY_M401("JY-M401 锁控板"),
+    M109E("M109E 售货机"),
+    FREEZER("小冻柜 V101"),
+    WT24("WT24 格子柜"),
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -153,14 +168,20 @@ private class LoggingTransport(
 
 private class ConnectionHandle(
     val controller: DeviceController,
+    val device: Any,
     val heater: HeaterDevice,
     val otaManager: OtaManager,
     val monitorTransport: LoggingTransport,
     val coroutineScope: CoroutineScope,
 ) {
+    val deviceManager = DeviceManager().apply {
+        register("main", controller, device)
+    }
+
     suspend fun disconnect() {
         coroutineScope.cancel()
         controller.stop()
+        deviceManager.unregister("main")
     }
 }
 
@@ -330,6 +351,7 @@ private fun McuDemoApp(
                     connectionError = connectionError,
                     deviceState = deviceState,
                     isConnected = connectionHandle != null,
+                    connectionHandle = connectionHandle,
                     onConnect = {
                         scope.launch {
                             isConnecting = true
@@ -530,10 +552,22 @@ private fun createConnection(
         ProtocolType.HEATER -> SimpleHeaterProtocol()
         ProtocolType.MODBUS -> ModbusRtuProtocol(slaveId = modbusSlaveId)
         ProtocolType.DSL -> createDslProtocol()
+        ProtocolType.JY_M401 -> JY_M401Protocol
+        ProtocolType.M109E -> M109EProtocol(slaveId = modbusSlaveId.coerceIn(1, 8))
+        ProtocolType.FREEZER -> FreezerV101Protocol
+        ProtocolType.WT24 -> WT24Protocol
     }
 
-    // 5. 控制器
-    val controller = DeviceController(transport = monitored, protocol = protocol)
+    // 5. 控制器（通过 DeviceFactory 构建）
+    val controller: DeviceController = when (protocolType) {
+        ProtocolType.M109E -> DeviceFactory.create(
+            transport = monitored,
+            protocol = protocol,
+            frameParser = FixedLengthFrameParser(frameLength = 20),
+        )
+
+        else -> DeviceFactory.create(transport = monitored, protocol = protocol)
+    }
 
     // 6. 挂载日志
     val logScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -543,10 +577,19 @@ private fun createConnection(
         }
     }
 
-    // 7. 加热设备
-    val heater = HeaterDevice(controller)
+    // 7. 设备能力（根据协议类型创建对应的设备实例）
+    val device: Any = when (protocolType) {
+        ProtocolType.JY_M401 -> JY_M401Device(controller)
+        ProtocolType.M109E -> M109EDevice(controller)
+        ProtocolType.FREEZER -> FreezerV101Device(controller)
+        ProtocolType.WT24 -> WT24Device(controller)
+        else -> HeaterDevice(controller) // 默认加热器
+    }
 
-    // 8. OTA（使用单独的 OTA 协议）
+    // 8. 加热设备（兼容遗留面板）
+    val heater = device as? HeaterDevice ?: HeaterDevice(controller)
+
+    // 9. OTA（使用单独的 OTA 协议）
     val otaController = DeviceController(
         transport = monitored,
         protocol = SimpleHeaterOtaFrameProtocol(),
@@ -562,6 +605,7 @@ private fun createConnection(
 
     return ConnectionHandle(
         controller = controller,
+        device = device,
         heater = heater,
         otaManager = otaManager,
         monitorTransport = monitored,
@@ -643,6 +687,7 @@ private fun ConnectionPanel(
     connectionError: String?,
     deviceState: DeviceState,
     isConnected: Boolean,
+    connectionHandle: ConnectionHandle?,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
@@ -656,7 +701,10 @@ private fun ConnectionPanel(
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("设备状态", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "设备状态 · ${deviceLabel(connectionHandle?.device)}",
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = stateLabel(deviceState),
@@ -1376,4 +1424,14 @@ private fun stateColor(state: DeviceState) = when (state) {
     is DeviceState.Updating -> MaterialTheme.colorScheme.secondary
     is DeviceState.Reconnecting -> MaterialTheme.colorScheme.error
     is DeviceState.Error -> MaterialTheme.colorScheme.error
+}
+
+private fun deviceLabel(device: Any?): String = when (device) {
+    null -> "未连接"
+    is serialport.android.mcu.device.jy_m401.JY_M401Device -> "JY-M401 锁控板"
+    is serialport.android.mcu.device.m109e.M109EDevice -> "M109E 售货机"
+    is serialport.android.mcu.device.freezer.FreezerV101Device -> "小冻柜 V101"
+    is serialport.android.mcu.device.wt24.WT24Device -> "WT24 格子柜"
+    is serialport.android.mcu.device.heater.HeaterDevice -> "加热器"
+    else -> device::class.simpleName ?: "未知"
 }
