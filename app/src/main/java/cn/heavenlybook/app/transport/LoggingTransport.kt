@@ -4,8 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import serialport.android.mcu.core.Transport
-import serialport.android.mcu.device.debug.HexMonitor
+import mcu.core.Transport
+import mcu.device.debug.HexMonitor
 
 class LoggingTransport(
     private val delegate: Transport,

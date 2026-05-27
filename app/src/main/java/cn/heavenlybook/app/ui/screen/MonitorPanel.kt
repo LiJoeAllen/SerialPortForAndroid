@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.heavenlybook.app.ui.component.StatItem
 import kotlinx.coroutines.runBlocking
-import serialport.android.mcu.device.debug.HexMonitor
+import mcu.device.debug.HexMonitor
 
 @Composable
 fun MonitorPanel(

@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "serialport.android.mcu.device"
+    namespace = "mcu.device"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -22,6 +22,7 @@ android {
 
 dependencies {
     implementation(project(":mcu-core"))
+    implementation(project(":mcu-annotations"))
     implementation(project(":mcu-protocol"))
     implementation(project(":mcu-transport"))
     implementation(libs.kotlinx.coroutines.core)

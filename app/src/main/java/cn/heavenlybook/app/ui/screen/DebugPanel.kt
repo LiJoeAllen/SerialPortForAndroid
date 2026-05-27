@@ -25,8 +25,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import serialport.android.mcu.device.debug.FrameAnalyzer
-import serialport.android.mcu.device.debug.SerialLogger
+import mcu.device.debug.FrameAnalyzer
+import mcu.device.debug.SerialLogger
 
 @Composable
 fun DebugPanel(

@@ -101,6 +101,10 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                     deviceState = viewModel.deviceState,
                     isConnected = viewModel.isConnected,
                     connectionHandle = viewModel.connectionHandle,
+                    serverPort = viewModel.serverPort,
+                    onServerPortChange = { viewModel.serverPort = it },
+                    isServerRunning = viewModel.isServerRunning,
+                    onToggleServer = { viewModel.toggleServer() },
                     onConnect = { viewModel.connect() },
                     onDisconnect = { viewModel.disconnect() },
                 )

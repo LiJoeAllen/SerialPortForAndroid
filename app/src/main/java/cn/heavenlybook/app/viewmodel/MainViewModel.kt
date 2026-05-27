@@ -13,19 +13,22 @@ import cn.heavenlybook.app.model.TransportType
 import cn.heavenlybook.app.util.createConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import serialport.android.mcu.core.DeviceState
-import serialport.android.mcu.core.HeaterStatus
-import serialport.android.mcu.device.DeviceController
-import serialport.android.mcu.device.RetryPolicy
-import serialport.android.mcu.device.debug.FrameAnalyzer
-import serialport.android.mcu.device.debug.HexMonitor
-import serialport.android.mcu.device.debug.SerialLogger
-import serialport.android.mcu.device.ota.FirmwareInfo
-import serialport.android.mcu.device.ota.OtaManager
-import serialport.android.mcu.device.ota.OtaProgress
-import serialport.android.mcu.device.ota.OtaState
-import serialport.android.mcu.device.ota.SimpleHeaterOtaFrameProtocol
-import serialport.android.mcu.device.ota.SimpleHeaterOtaProtocol
+import android.content.Intent
+import android.os.Build
+import mcu.core.DeviceState
+import mcu.core.HeaterStatus
+import mcu.server.DeviceSimulatorService
+import mcu.device.DeviceController
+import mcu.device.RetryPolicy
+import mcu.device.debug.FrameAnalyzer
+import mcu.device.debug.HexMonitor
+import mcu.device.debug.SerialLogger
+import mcu.device.ota.FirmwareInfo
+import mcu.device.ota.OtaManager
+import mcu.device.ota.OtaProgress
+import mcu.device.ota.OtaState
+import mcu.device.ota.SimpleHeaterOtaFrameProtocol
+import mcu.device.ota.SimpleHeaterOtaProtocol
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -39,8 +42,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var protocolType by mutableStateOf(ProtocolType.HEATER)
     var serialPath by mutableStateOf("/dev/ttyS0")
     var serialBaudRate by mutableStateOf("9600")
-    var tcpHost by mutableStateOf("192.168.1.100")
-    var tcpPort by mutableStateOf("502")
+    var tcpHost by mutableStateOf("127.0.0.1")
+    var tcpPort by mutableStateOf("8500")
     var bleAddress by mutableStateOf("00:11:22:33:44:55")
     var bleServiceUuid by mutableStateOf("0000FFE0-0000-1000-8000-00805F9B34FB")
     var bleWriteCharUuid by mutableStateOf("0000FFE1-0000-1000-8000-00805F9B34FB")
@@ -59,6 +62,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var isConnecting by mutableStateOf(false)
         private set
     val isConnected: Boolean get() = connectionHandle != null
+
+    // ── 模拟器服务端 ────────────────────────────────────────
+    var serverPort by mutableStateOf("8500")
+    var serverProtocol by mutableStateOf("heater")
+    var isServerRunning by mutableStateOf(false)
+        private set
+
+    fun toggleServer() {
+        val ctx = getApplication<Application>()
+        if (isServerRunning) {
+            ctx.stopService(Intent(ctx, DeviceSimulatorService::class.java))
+            isServerRunning = false
+        } else {
+            val port = serverPort.toIntOrNull() ?: 8500
+            val intent = Intent(ctx, DeviceSimulatorService::class.java).apply {
+                putExtra(DeviceSimulatorService.EXTRA_PORT, port)
+                putExtra(DeviceSimulatorService.EXTRA_PROTOCOL, serverProtocol)
+            }
+            safeStartForegroundService(ctx, intent)
+            isServerRunning = true
+        }
+    }
 
     // ── 加热器状态 ──────────────────────────────────────────
     var targetTemp by mutableStateOf("5")
@@ -97,7 +122,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     serialPath = serialPath,
                     serialBaudRate = serialBaudRate.toIntOrNull() ?: 9600,
                     tcpHost = tcpHost,
-                    tcpPort = tcpPort.toIntOrNull() ?: 502,
+                    tcpPort = tcpPort.toIntOrNull() ?: 8500,
                     bleAddress = bleAddress,
                     bleServiceUuid = bleServiceUuid,
                     bleWriteCharUuid = bleWriteCharUuid,
@@ -141,7 +166,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val handle = connectionHandle ?: return@launch
             try {
                 val temp = targetTemp.toFloatOrNull() ?: return@launch
-                handle.heater.setTemp(temp)
+                handle.controller.send(mcu.device.annotation.HeaterProtocol.SetTemp(temp))
                 lastCommandResult = "✅ 设置温度 ${temp}°C 已发送"
             } catch (e: Exception) {
                 lastCommandResult = "❌ ${e.message}"
@@ -154,14 +179,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val handle = connectionHandle ?: return@launch
             try {
                 lastCommandResult = "⏳ 查询中…"
-                val status = handle.heater.queryStatus()
-                heaterStatus = status
-                currentTemp = status.currentTemp
-                lastCommandResult =
-                    "✅ 当前=${status.currentTemp}°C 目标=${status.targetTemp}°C 运行=${status.isRunning}"
+                val msg = handle.controller.sendAndWait(
+                    command = mcu.device.annotation.HeaterProtocol.QueryStatus,
+                    ackMatcher = { it is mcu.device.annotation.HeaterProtocol.TempReport },
+                    timeoutMs = 5000,
+                    retry = RetryPolicy.few(2),
+                )
+                if (msg is mcu.device.annotation.HeaterProtocol.TempReport) {
+                    heaterStatus = HeaterStatus(msg.currentTemp, msg.targetTemp, msg.isRunning)
+                    currentTemp = msg.currentTemp
+                    lastCommandResult = "✅ 当前=${msg.currentTemp}°C 目标=${msg.targetTemp}°C 运行=${msg.isRunning}"
+                }
             } catch (e: Exception) {
                 lastCommandResult = "❌ ${e.message}"
             }
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════
+    //  工具方法
+    // ═════════════════════════════════════════════════════════
+
+    /** 安全启动前台服务，兼容 API < 26（此时 Context 没有 startForegroundService） */
+    private fun safeStartForegroundService(context: android.content.Context, intent: android.content.Intent) {
+        try {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        } catch (_: NoSuchMethodError) {
+            context.startService(intent)
         }
     }
 
@@ -178,8 +227,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val handle = connectionHandle ?: return@launch
             try {
                 val otaProtocol = SimpleHeaterOtaProtocol()
+                val transport = handle.monitorTransport
+                    ?: error("OTA 需要 monitorTransport，请通过 createConnection 传入")
                 val otaCtrl = DeviceController(
-                    transport = handle.monitorTransport,
+                    transport = transport,
                     protocol = SimpleHeaterOtaFrameProtocol(),
                 )
                 otaCtrl.start()

@@ -34,10 +34,9 @@ import androidx.compose.ui.unit.sp
 import cn.heavenlybook.app.model.ConnectionHandle
 import cn.heavenlybook.app.model.ProtocolType
 import cn.heavenlybook.app.model.TransportType
-import cn.heavenlybook.app.util.deviceLabel
 import cn.heavenlybook.app.util.stateColor
 import cn.heavenlybook.app.util.stateLabel
-import serialport.android.mcu.core.DeviceState
+import mcu.core.DeviceState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +72,10 @@ fun ConnectionPanel(
     deviceState: DeviceState,
     isConnected: Boolean,
     connectionHandle: ConnectionHandle?,
+    serverPort: String,
+    onServerPortChange: (String) -> Unit,
+    isServerRunning: Boolean,
+    onToggleServer: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
@@ -86,7 +89,7 @@ fun ConnectionPanel(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        "设备状态 · ${deviceLabel(connectionHandle?.device)}",
+                        "设备状态 · 已连接",
                         style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(Modifier.height(8.dp))
@@ -148,14 +151,14 @@ fun ConnectionPanel(
                                 onValueChange = onTcpHostChange,
                                 label = { Text("主机地址") },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("192.168.1.100") })
+                                placeholder = { Text("127.0.0.1") })
                             OutlinedTextField(
                                 value = tcpPort,
                                 onValueChange = onTcpPortChange,
                                 label = { Text("端口") },
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                placeholder = { Text("502") })
+                                placeholder = { Text("8500") })
                         }
 
                         TransportType.BLE -> {
@@ -224,6 +227,45 @@ fun ConnectionPanel(
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "本机模拟器服务端",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "在手机上模拟 MCU 设备，App 通过 localhost 连接测试",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        OutlinedTextField(
+                            value = serverPort,
+                            onValueChange = onServerPortChange,
+                            label = { Text("端口") },
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            enabled = !isServerRunning,
+                            placeholder = { Text("8500") },
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = onToggleServer,
+                            enabled = true,
+                        ) {
+                            Text(if (isServerRunning) "停止" else "启动")
+                        }
                     }
                 }
             }

@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "serialport.android.mcu.transport"
+    namespace = "mcu.transport"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1

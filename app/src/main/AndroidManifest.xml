@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -24,6 +26,10 @@
         <meta-data
             android:name="ScopedStorage"
             android:value="true" />
+        <service
+            android:name="mcu.server.DeviceSimulatorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

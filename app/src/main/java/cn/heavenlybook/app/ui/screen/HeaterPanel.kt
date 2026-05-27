@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cn.heavenlybook.app.model.ConnectionHandle
-import serialport.android.mcu.core.HeaterStatus
+import mcu.core.HeaterStatus
 
 @Composable
 fun HeaterPanel(

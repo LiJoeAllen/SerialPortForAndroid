@@ -24,8 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cn.heavenlybook.app.model.ConnectionHandle
-import serialport.android.mcu.device.ota.OtaProgress
-import serialport.android.mcu.device.ota.OtaState
+import mcu.device.ota.OtaProgress
+import mcu.device.ota.OtaState
 
 @Composable
 fun OtaPanel(

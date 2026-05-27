@@ -1,5 +1,17 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    id("maven-publish")
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("release") {
+            groupId = rootProject.group.toString()
+            version = rootProject.version.toString()
+            artifactId = project.name
+            from(components["java"])
+        }
+    }
 }
 
 java {
