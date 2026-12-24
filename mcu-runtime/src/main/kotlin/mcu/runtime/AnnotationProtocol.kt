@@ -44,7 +44,9 @@ class AnnotationProtocol(
     private val requestByCommand: Map<Int, RequestDef>
     private val requestByClass: Map<KClass<*>, RequestDef>
     private val responseByCommand: Map<Int, ResponseDef>
+    private val responseByClass: Map<KClass<*>, ResponseDef>
     private val eventByCommand: Map<Int, EventDef>
+    private val eventByClass: Map<KClass<*>, EventDef>
 
     // ─── 校验算法实例 ─────────────────────────────────────────
     private val checksum: Checksum? = ChecksumProvider.create(config.checksumType)
@@ -68,8 +70,14 @@ class AnnotationProtocol(
 
         requestByCommand = requests.associateBy { it.annotation.command }
         requestByClass = requests.associateBy { it.clazz }
-        responseByCommand = responses.associateBy { it.annotation.command }
+        // 冲突消解：同时带 @Request 的条目（如 SetTemp 上的 @Response(0x81) 只是查应答类的元数据）
+        // 排在纯响应类之前，associateBy 后写覆盖，保证 decode 命中真正的响应类（如 TempReport）
+        responseByCommand = responses
+            .sortedBy { if (requestByClass.containsKey(it.clazz)) 0 else 1 }
+            .associateBy { it.annotation.command }
+        responseByClass = responses.associateBy { it.clazz }
         eventByCommand = events.associateBy { it.annotation.command }
+        eventByClass = events.associateBy { it.clazz }
     }
 
     // ═════════════════════════════════════════════════════════
@@ -90,7 +98,22 @@ class AnnotationProtocol(
             ?: throw IllegalArgumentException("Unknown command: ${cmdClass.qualifiedName}")
 
         val payload = serializePayload(cmdObj)
-        return buildFrame(requestDef, payload)
+        return buildFrame(requestDef.annotation.command, payload)
+    }
+
+    /**
+     * 编码任意协议对象（@Request 命令 / @Response 响应 / @Event 事件）。
+     *
+     * [encode] 只接受命令；模拟器服务端等场景需要编码响应或主动上报事件，
+     * 按对象类上的注解命令号组帧。
+     */
+    fun encodeObject(obj: Any): ByteArray {
+        val cls = obj::class
+        val command = requestByClass[cls]?.annotation?.command
+            ?: responseByClass[cls]?.annotation?.command
+            ?: eventByClass[cls]?.annotation?.command
+            ?: throw IllegalArgumentException("Unknown protocol object: ${cls.qualifiedName}")
+        return buildFrame(command, serializePayload(obj))
     }
 
     /**
@@ -124,12 +147,16 @@ class AnnotationProtocol(
         // 6. 校验校验和
         if (!validateChecksum(frame)) return null
 
-        // 7. 查表
+        // 7. 查表：响应/事件优先（主控端主路径），最后请求（模拟器服务端解码请求帧）
+        // 注意部分协议（如 XOR 锁控板）请求与响应共用命令号，响应优先保证原行为不变
         val responseDef = responseByCommand[cmd]
         if (responseDef != null) return deserializeMessage(responseDef.clazz, payload) as? Message
 
         val eventDef = eventByCommand[cmd]
         if (eventDef != null) return deserializeMessage(eventDef.clazz, payload) as? Message
+
+        val requestDef = requestByCommand[cmd]
+        if (requestDef != null) return deserializeMessage(requestDef.clazz, payload) as? Message
 
         return null
     }
@@ -163,10 +190,10 @@ class AnnotationProtocol(
         if (slaveId >= 0) byteArrayOf(slaveId.toByte()) + p else p
     }
 
-    private fun buildFrame(requestDef: RequestDef, payload: ByteArray): ByteArray {
+    private fun buildFrame(command: Int, payload: ByteArray): ByteArray {
         val headerBytes = config.header.toByteArray()
         val prefixBytes = effectivePrefixBytes
-        val cmdByte = requestDef.annotation.command.toByte()
+        val cmdByte = command.toByte()
         val body = byteArrayOf(cmdByte) + payload  // 命令 + 负载
 
         // 长度字段值
@@ -275,7 +302,9 @@ class AnnotationProtocol(
     private fun deserializeMessage(cls: KClass<*>, payload: ByteArray): Any {
         val fields = cls.memberProperties.filter { it.findAnnotation<Field>() != null }
         if (fields.isEmpty()) {
-            // data object / 无参 data class
+            // Kotlin object / data object（如 QueryStatus）：无构造器，取单例
+            cls.objectInstance?.let { return it }
+            // data class 的无参形态
             val companion = cls.companionObject
             if (companion != null) {
                 val inst = companion.memberProperties.firstOrNull { it.name == "INSTANCE" }

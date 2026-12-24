@@ -133,6 +133,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     logger = logger,
                     hexMonitor = hexMonitor,
                 )
+                // 先打开传输层并启动读循环，失败时不会残留 connectionHandle 被误判为已连接
+                handle.controller.start()
                 connectionHandle = handle
                 launch {
                     handle.controller.state.collect { s -> deviceState = s }

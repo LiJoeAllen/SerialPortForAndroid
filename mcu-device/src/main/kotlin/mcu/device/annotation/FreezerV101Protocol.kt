@@ -28,7 +28,7 @@ sealed interface FreezerV101Protocol {
 
     /** 锁状态查询 01H → 0x81 */
     @Request(command = 0x01)
-    data class LockQuery(@Field(order = 0) val index: UByte) : McuCommand
+    data class LockQuery(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     /** 锁状态回复 0x81 */
     @Response(command = 0x81)
@@ -39,7 +39,7 @@ sealed interface FreezerV101Protocol {
 
     /** 门状态查询 02H → 0x82 */
     @Request(command = 0x02)
-    data class DoorQuery(@Field(order = 0) val index: UByte) : McuCommand
+    data class DoorQuery(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     /** 门状态回复 0x82 */
     @Response(command = 0x82)
@@ -50,7 +50,7 @@ sealed interface FreezerV101Protocol {
 
     /** 开锁 03H → 0x83 */
     @Request(command = 0x03)
-    data class Unlock(@Field(order = 0) val index: UByte) : McuCommand
+    data class Unlock(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     /** 开锁结果 0x83 */
     @Response(command = 0x83)
@@ -61,7 +61,7 @@ sealed interface FreezerV101Protocol {
 
     /** 关锁 04H → 0x84 */
     @Request(command = 0x04)
-    data class Lock(@Field(order = 0) val index: UByte) : McuCommand
+    data class Lock(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     /** 关锁结果 0x84 */
     @Response(command = 0x84)
@@ -117,7 +117,7 @@ sealed interface FreezerV101Protocol {
 
     /** 温度设置 21H */
     @Request(command = 0x21, noResponse = true)
-    data class SetTemp(@Field(order = 0, scaling = 10f) val tempCelsius: Float) : McuCommand
+    data class SetTemp(@Field(order = 0, scaling = 10f) val tempCelsius: Float) : McuCommand, McuMessage
 
     /** 自动化霜 23H */
     @Request(command = 0x23, noResponse = true)
@@ -132,7 +132,7 @@ sealed interface FreezerV101Protocol {
 
     /** 板卡状态查询 25H → 0xA5 */
     @Request(command = 0x25)
-    data object BoardStatusQuery : McuCommand
+    data object BoardStatusQuery : McuCommand, McuMessage
 
     /** 板卡状态回复 0xA5 */
     @Response(command = 0xA5)

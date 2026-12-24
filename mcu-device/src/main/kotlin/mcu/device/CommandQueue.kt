@@ -176,7 +176,9 @@ class CommandQueue(
                     delay(delayMs.coerceAtMost(cmd.retry.maxDelayMs))
                 }
             } else {
-                return // 无需 ACK
+                // 无需 ACK：发送成功即视为完成，否则 submit() 的 await() 会永久挂起
+                cmd.deferred.complete(null)
+                return
             }
         }
     }

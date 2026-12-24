@@ -29,9 +29,9 @@ sealed interface HeaterProtocol {
         @Field(order = 1) val success: Boolean = true,
     ) : McuCommand, McuMessage
 
-    /** 查询状态 → 0x81 响应 */
+    /** 查询状态 → 0x81 响应（实现 McuMessage：模拟器服务端需要解码请求帧） */
     @Request(command = 0x02)
-    data object QueryStatus : McuCommand
+    data object QueryStatus : McuCommand, McuMessage
 
     /** 温度上报（响应/主动上报共用） */
     @Response(command = 0x81)

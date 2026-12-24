@@ -46,6 +46,8 @@ class TcpTransport(
     private val readBufferSize: Int = 4096,
     private val connectTimeoutMs: Long = 5000L,
     private val keepAlive: Boolean = true,
+    /** 本地绑定端口（0 = 由系统自动分配）。部分环境下自动分配可能命中系统保留段，需显式指定。 */
+    private val localPort: Int = 0,
     parentContext: CoroutineContext = Dispatchers.IO,
 ) : Transport {
 
@@ -70,7 +72,15 @@ class TcpTransport(
         try {
             val s = withContext(Dispatchers.IO) {
                 Socket().apply {
-                    connect(InetSocketAddress(host, port), connectTimeoutMs.toInt())
+                    // 注意：apply 内 port/localPort 会被 Socket 自身的同名属性遮蔽
+                    // （未连接时 getPort()=0、getLocalPort()=-1），必须显式限定外层属性
+                    if (this@TcpTransport.localPort != 0) {
+                        bind(InetSocketAddress(this@TcpTransport.localPort))
+                    }
+                    connect(
+                        InetSocketAddress(this@TcpTransport.host, this@TcpTransport.port),
+                        connectTimeoutMs.toInt(),
+                    )
                     soTimeout = 0
                     keepAlive = this@TcpTransport.keepAlive
                     tcpNoDelay = true

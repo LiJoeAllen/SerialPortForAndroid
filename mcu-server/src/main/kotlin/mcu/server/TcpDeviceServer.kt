@@ -48,7 +48,7 @@ class TcpDeviceServer<T : Any>(
 
     suspend fun push(event: Any) {
         try {
-            val encoded = engine.encode(event as mcu.core.Command)
+            val encoded = engine.encodeObject(event)
             broadcastToAll(encoded, "push event: ${event::class.simpleName}")
         } catch (e: Exception) {
             _events.emit(MonitorEvent.Error(parsed = "push error: ${e.message}", error = e))
@@ -93,7 +93,9 @@ class TcpDeviceServer<T : Any>(
 
     fun stop() {
         scheduledJobs.forEach { it.cancel() }; scheduledJobs.clear()
-        activeConnections.forEach { it.close() }; activeConnections.clear()
+        // close() 会从 activeConnections 移除自身，需在副本上遍历避免 ConcurrentModificationException
+        activeConnections.toList().forEach { it.close() }
+        activeConnections.clear()
         try { serverSocket.close() } catch (_: Exception) {}
         serverJob?.cancel()
         isRunning = false; clientCount = 0
@@ -101,7 +103,7 @@ class TcpDeviceServer<T : Any>(
 
     private suspend fun pushEventToAll(event: Any) {
         try {
-            val encoded = engine.encode(event as mcu.core.Command)
+            val encoded = engine.encodeObject(event)
             broadcastToAll(encoded, "scheduled: ${event::class.simpleName}")
         } catch (_: Exception) {}
     }
@@ -109,7 +111,8 @@ class TcpDeviceServer<T : Any>(
     private suspend fun broadcastToAll(data: ByteArray, label: String) {
         val msg = MonitorEvent.Tx(hex = data.toHex(), parsed = "$label [${data.size}B]")
         _events.emit(msg)
-        activeConnections.forEach { conn ->
+        // 并发连接可能随时增删，遍历副本
+        activeConnections.toList().forEach { conn ->
             try { conn.send(data) } catch (_: Exception) {}
         }
     }
@@ -164,7 +167,7 @@ class TcpDeviceServer<T : Any>(
                 return
             }
             try {
-                val encoded = engine.encode(response as mcu.core.Command)
+                val encoded = engine.encodeObject(response)
                 output?.let { it.write(encoded); it.flush() }
                 _events.emit(MonitorEvent.Tx(hex = encoded.toHex(), parsed = "reply: ${response::class.simpleName}"))
             } catch (e: Exception) {
