@@ -1,5 +1,7 @@
 # MCU 通信框架 — 注解驱动，专注协议
 
+[![CI](https://github.com/LiJoeAllen/SerialPortForAndroid/actions/workflows/ci.yml/badge.svg)](https://github.com/LiJoeAllen/SerialPortForAndroid/actions/workflows/ci.yml)
+
 > **让开发者只需要关注协议本身**，无需手写编解码代码。
 
 ## 项目理念
@@ -124,6 +126,10 @@ hub.broadcast(Freezer.Unlock(3u))
 | 36路锁控板 | `Lock36Protocol.kt` | `CMD ADDR DATA FIXED XOR` | ✅ |
 | 美的开门柜 V12 | `MideaCabinetProtocol.kt` | `5A A5 LEN 01/00 CMD DATA CRC16` | ✅ |
 
+> 各协议的 CRC 覆盖范围以厂商协议文档为准（如小冻柜 V101 的 CRC 覆盖
+> 帧头+长度+类型+地址+命令+数据整帧），已在协议定义与单元测试中逐字节核对。
+> 仓库内 7 个协议均有编解码一致性测试（含文档样例报文与真机实测应答帧）。
+
 ## 注解参考
 
 | 注解 | 位置 | 作用 |
@@ -156,6 +162,33 @@ hub.broadcast(Freezer.Unlock(3u))
 - USB 需设备支持 USB Host（`android.hardware.usb.host`），首次访问会弹出系统授权框
 - 内置 TCP 设备模拟器服务：App「连接」页可一键启动（默认端口 8500），支持
   heater / freezer / jy_m401 / wt24 / lock36 / m109e / midea 协议
+
+## 模拟器服务端
+
+在 App 内或测试中启动 TCP 设备模拟器，主控即可通过 localhost 联调：
+
+```kotlin
+val server = TcpDeviceServer(HeaterProtocol::class, port = 8500)
+server.useSimulator(HeaterSimulator(currentTemp = 30f, targetTemp = 40f))
+server.start()
+```
+
+服务端内部使用 `AnnotationProtocol.decodeRequest()` 优先按 `@Request` 解析请求帧
+（兼容 JY-M401/WT24/M109E 等收发共用命令号的协议），响应与主动上报通过
+`encodeObject()` 编码（支持 `@Response`/`@Event` 对象）。
+分帧由 `createFrameParser()` 按协议自动选择（定长 → Fixed，长度前缀 → Length，
+`trailingBytes` 处理 CRC 不计入长度字段的协议）。
+
+## App（MCU 调试平台）
+
+`app/` 模块是一个可直接安装的调试平台（中英双语）：
+
+- **连接**：串口 / TCP / BLE / USB 传输切换，7 种注解协议选择；
+  内置本机模拟器服务端一键启动；BLE/USB 自动引导运行时权限
+- **加热器**：温度设置（无 ACK）与状态查询（ACK 等待 + 重试）、实时温度 Flow 观测
+- **监控**：HexMonitor 实时速率/字节统计、HEX 收发流
+- **调试**：SerialLogger 日志流、FrameAnalyzer 帧结构分析
+- **OTA**：OtaManager 分包升级全流程演示（进入升级 → 分包 → 校验 → 重启）
 
 ## 测试
 
