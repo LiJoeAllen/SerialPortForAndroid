@@ -28,7 +28,7 @@ sealed interface JY_M401Protocol {
 
     /** 锁状态查询 01H */
     @Request(command = 0x01)
-    data class LockQuery(@Field(order = 0) val index: UByte) : McuCommand
+    data class LockQuery(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x01)
     data class LockStatusReport(
@@ -38,7 +38,7 @@ sealed interface JY_M401Protocol {
 
     /** 门状态查询 02H */
     @Request(command = 0x02)
-    data class DoorQuery(@Field(order = 0) val index: UByte) : McuCommand
+    data class DoorQuery(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x02)
     data class DoorStatusReport(
@@ -48,7 +48,7 @@ sealed interface JY_M401Protocol {
 
     /** 开锁 03H */
     @Request(command = 0x03)
-    data class Unlock(@Field(order = 0) val index: UByte) : McuCommand
+    data class Unlock(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x03)
     data class UnlockResult(
@@ -58,7 +58,7 @@ sealed interface JY_M401Protocol {
 
     /** 关锁 04H */
     @Request(command = 0x04)
-    data class Lock(@Field(order = 0) val index: UByte) : McuCommand
+    data class Lock(@Field(order = 0) val index: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x04)
     data class LockResult(
@@ -72,26 +72,26 @@ sealed interface JY_M401Protocol {
 
     /** 温控器开关 20H */
     @Request(command = 0x20, noResponse = true)
-    data class ThermostatSwitch(@Field(order = 0) val on: Boolean) : McuCommand
+    data class ThermostatSwitch(@Field(order = 0) val on: Boolean) : McuCommand, McuMessage
 
     /** 温度设置 21H */
     @Request(command = 0x21, noResponse = true)
-    data class SetTemp(@Field(order = 0, scaling = 10f) val tempCelsius: Float) : McuCommand
+    data class SetTemp(@Field(order = 0, scaling = 10f) val tempCelsius: Float) : McuCommand, McuMessage
 
     /** 自动化霜 23H */
     @Request(command = 0x23, noResponse = true)
     data class AutoDefrost(
         @Field(order = 0) val intervalHours: UByte,
         @Field(order = 1) val durationMinutes: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     /** 手动化霜 24H */
     @Request(command = 0x24, noResponse = true)
-    data class ManualDefrost(@Field(order = 0) val durationMinutes: UByte) : McuCommand
+    data class ManualDefrost(@Field(order = 0) val durationMinutes: UByte) : McuCommand, McuMessage
 
     /** 温控运行状态查询 25H */
     @Request(command = 0x25)
-    data object ThermostatStatusQuery : McuCommand
+    data object ThermostatStatusQuery : McuCommand, McuMessage
 
     @Response(command = 0x25)
     data class ThermostatStatusReport(
@@ -108,7 +108,7 @@ sealed interface JY_M401Protocol {
 
     /** 断电查询 0AH */
     @Request(command = 0x0A)
-    data object PowerQuery : McuCommand
+    data object PowerQuery : McuCommand, McuMessage
 
     @Response(command = 0x0A)
     data class PowerReport(

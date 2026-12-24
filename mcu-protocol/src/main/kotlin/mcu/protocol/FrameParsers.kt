@@ -48,18 +48,22 @@ class FixedLengthFrameParser(
  * @param lengthFieldSize    长度字段所占字节数 (1 或 2)
  * @param lengthIncludesSelf 长度值是否包含自身和/或偏移字段
  * @param minFrameSize       最小帧长度（含长度字段自身）
+ * @param trailingBytes      长度字段之后、未被长度值计入的尾部字节数
+ *                           （典型为 CRC；总帧长 = 偏移 + 长度字段 + 长度值 + 尾部字节）
  */
 class LengthFrameParser(
     private val lengthFieldOffset: Int = 0,
     private val lengthFieldSize: Int = 1,
     private val lengthIncludesSelf: Boolean = false,
     private val minFrameSize: Int = 3,
+    private val trailingBytes: Int = 0,
 ) : FrameParser {
     private val buffer = mutableListOf<Byte>()
 
     init {
         require(lengthFieldSize == 1 || lengthFieldSize == 2) { "lengthFieldSize must be 1 or 2" }
         require(minFrameSize >= lengthFieldOffset + lengthFieldSize) { "minFrameSize too small" }
+        require(trailingBytes >= 0) { "trailingBytes must be >= 0" }
     }
 
     override fun feed(data: ByteArray): List<ByteArray> {
@@ -69,8 +73,8 @@ class LengthFrameParser(
             if (buffer.size < minFrameSize) break
 
             val payloadLen = readLength()
-            val totalLen = if (lengthIncludesSelf) payloadLen
-            else lengthFieldOffset + lengthFieldSize + payloadLen
+            val totalLen = if (lengthIncludesSelf) payloadLen + trailingBytes
+            else lengthFieldOffset + lengthFieldSize + payloadLen + trailingBytes
 
             if (buffer.size < totalLen) break
 

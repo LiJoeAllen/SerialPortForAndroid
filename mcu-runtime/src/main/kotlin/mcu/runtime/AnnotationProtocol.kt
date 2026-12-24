@@ -9,6 +9,7 @@ import kotlin.reflect.full.memberProperties
 import mcu.annotation.*
 import mcu.core.*
 import mcu.protocol.FixedLengthFrameParser
+import mcu.protocol.LengthFrameParser
 
 /**
  * 注解协议引擎 —— 通过反射读取 [McuProtocol] / [Request] / [Response] / [Event] / [Field] 注解，
@@ -125,29 +126,10 @@ class AnnotationProtocol(
      * 4. 提取命令 → 查映射表 → 反序列化负载
      */
     override fun decode(frame: ByteArray): Message? {
-        // 1. 帧头校验
-        var pos = 0
-        pos += validateHeader(frame, pos) ?: return null
+        val parsed = parseFrame(frame) ?: return null
+        val (cmd, payload) = parsed
 
-        // 2. 长度字段（读取并跳过）
-        pos += readLength(frame, pos) ?: return null
-
-        // 3. 固定前缀字节
-        pos += validatePrefix(frame, pos) ?: return null
-
-        // 4. 提取命令字节
-        if (pos >= frame.size) return null
-        val cmd = frame[pos].toInt() and 0xFF
-        pos += 1
-
-        // 5. 确定负载范围
-        val payloadEnd = if (config.checksumSize > 0) frame.size - config.checksumSize else frame.size
-        val payload = if (pos < payloadEnd) frame.copyOfRange(pos, payloadEnd) else byteArrayOf()
-
-        // 6. 校验校验和
-        if (!validateChecksum(frame)) return null
-
-        // 7. 查表：响应/事件优先（主控端主路径），最后请求（模拟器服务端解码请求帧）
+        // 查表：响应/事件优先（主控端主路径），最后请求（模拟器服务端解码请求帧）
         // 注意部分协议（如 XOR 锁控板）请求与响应共用命令号，响应优先保证原行为不变
         val responseDef = responseByCommand[cmd]
         if (responseDef != null) return deserializeMessage(responseDef.clazz, payload) as? Message
@@ -159,6 +141,49 @@ class AnnotationProtocol(
         if (requestDef != null) return deserializeMessage(requestDef.clazz, payload) as? Message
 
         return null
+    }
+
+    /**
+     * 解码请求帧（模拟器/服务端用）：与 [decode] 相反，优先按 `@Request` 映射解析。
+     *
+     * 部分协议（如 JY-M401、WT24、M109E）请求与响应共用同一命令号，
+     * 主控端用 [decode] 命中响应类，服务端需用本方法命中请求类。
+     */
+    fun decodeRequest(frame: ByteArray): Message? {
+        val parsed = parseFrame(frame) ?: return null
+        val (cmd, payload) = parsed
+
+        val requestDef = requestByCommand[cmd]
+        if (requestDef != null) return deserializeMessage(requestDef.clazz, payload) as? Message
+
+        val responseDef = responseByCommand[cmd]
+        if (responseDef != null) return deserializeMessage(responseDef.clazz, payload) as? Message
+
+        val eventDef = eventByCommand[cmd]
+        if (eventDef != null) return deserializeMessage(eventDef.clazz, payload) as? Message
+
+        return null
+    }
+
+    /**
+     * 解析帧结构：校验帧头/长度/前缀/校验和，提取命令号与负载。
+     * @return Pair(命令号, 负载字节)，帧不合法时返回 null
+     */
+    private fun parseFrame(frame: ByteArray): Pair<Int, ByteArray>? {
+        var pos = 0
+        pos += validateHeader(frame, pos) ?: return null
+        pos += readLength(frame, pos) ?: return null
+        pos += validatePrefix(frame, pos) ?: return null
+
+        if (pos >= frame.size) return null
+        val cmd = frame[pos].toInt() and 0xFF
+        pos += 1
+
+        val payloadEnd = if (config.checksumSize > 0) frame.size - config.checksumSize else frame.size
+        val payload = if (pos < payloadEnd) frame.copyOfRange(pos, payloadEnd) else byteArrayOf()
+
+        if (!validateChecksum(frame)) return null
+        return Pair(cmd, payload)
     }
 
     // ─── 公共辅助方法 ─────────────────────────────────────────
@@ -174,9 +199,29 @@ class AnnotationProtocol(
     /** 获取命令映射的请求类 */
     fun getRequestClass(requestClass: KClass<*>): RequestDef? = requestByClass[requestClass]
 
-    /** 创建默认 FrameParser（定长时使用） */
+    /**
+     * 创建默认 FrameParser：
+     * - 定长协议 → [FixedLengthFrameParser]
+     * - 长度字段计入「前缀+命令/数据+校验」的变长协议 → [LengthFrameParser]
+     *   （帧总长 = 帧头 + 长度字段 + 长度值；处理串口/网络分包粘包）
+     * - 无长度字段且非定长（如 XOR 锁控板）或长度语义无法映射 → null
+     */
     fun createFrameParser(): FrameParser? {
         if (config.fixedFrameSize > 0) return FixedLengthFrameParser(config.fixedFrameSize)
+        if (config.lengthSize > 0 && !config.lengthIncludesHeader) {
+            // 长度值 L = 命令/数据 + lengthExtra；长度字段之后的字节 = 前缀 + 命令/数据 + 校验
+            // → 帧总长 = header + lengthSize + L + (prefix.size + checksumSize - lengthExtra)
+            val trailing = config.prefix.size - config.lengthExtra + config.checksumSize
+            if (trailing >= 0) {
+                return LengthFrameParser(
+                    lengthFieldOffset = config.header.size,
+                    lengthFieldSize = config.lengthSize,
+                    lengthIncludesSelf = false,
+                    minFrameSize = config.header.size + config.lengthSize,
+                    trailingBytes = trailing,
+                )
+            }
+        }
         return null
     }
 

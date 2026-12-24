@@ -1,0 +1,128 @@
+<resources>
+    <string name="app_name">SerialPortForAndroid</string>
+    <string name="app_title">MCU Debug Platform</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_connection">Connect</string>
+    <string name="nav_heater">Heater</string>
+    <string name="nav_monitor">Monitor</string>
+    <string name="nav_debug">Debug</string>
+    <string name="nav_ota">OTA</string>
+
+    <!-- Transport -->
+    <string name="transport_serial">Serial</string>
+    <string name="transport_tcp">TCP</string>
+    <string name="transport_ble">BLE</string>
+    <string name="transport_usb">USB</string>
+
+    <!-- Protocol -->
+    <string name="protocol_heater">Heater</string>
+    <string name="protocol_jy_m401">JY-M401 Lock Board</string>
+    <string name="protocol_m109e">M109E Vending</string>
+    <string name="protocol_freezer">Freezer V101</string>
+    <string name="protocol_wt24">WT24 Locker</string>
+
+    <!-- Device state -->
+    <string name="state_disconnected">Disconnected</string>
+    <string name="state_connecting">Connecting…</string>
+    <string name="state_handshaking">Handshaking…</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_updating">Firmware updating…</string>
+    <string name="state_reconnecting">Reconnecting…</string>
+    <string name="state_error">Error</string>
+
+    <!-- Connection page -->
+    <string name="conn_device_state">Device Status</string>
+    <string name="conn_unknown_error">Unknown error</string>
+    <string name="conn_transport_layer">Transport</string>
+    <string name="conn_serial_path">Serial path</string>
+    <string name="conn_baud_rate">Baud rate</string>
+    <string name="conn_tcp_host">Host</string>
+    <string name="conn_tcp_port">Port</string>
+    <string name="conn_ble_address">MAC address</string>
+    <string name="conn_ble_service_uuid">Service UUID</string>
+    <string name="conn_ble_char_uuid">Write/Notify UUID</string>
+    <string name="conn_usb_vendor_id">Vendor ID (HEX)</string>
+    <string name="conn_usb_product_id">Product ID (HEX)</string>
+    <string name="conn_protocol_layer">Protocol</string>
+    <string name="conn_slave_id">Slave ID (1-8)</string>
+    <string name="conn_local_simulator">Local Simulator Server</string>
+    <string name="conn_local_simulator_desc">Simulate an MCU device on this phone; connect via localhost to test</string>
+    <string name="conn_start">Start</string>
+    <string name="conn_stop">Stop</string>
+    <string name="conn_advanced">Advanced</string>
+    <string name="conn_auto_reconnect">Auto reconnect (ReconnectingTransport)</string>
+    <string name="conn_connect_failed">Connection failed: %1$s</string>
+    <string name="conn_connecting">Connecting…</string>
+    <string name="conn_connect">Connect</string>
+    <string name="conn_disconnect">Disconnect</string>
+    <string name="msg_ble_permission_required">BLUETOOTH_CONNECT permission is required for BLE connections</string>
+
+    <!-- Heater -->
+    <string name="heater_title">Heater Control</string>
+    <string name="heater_subtitle">Based on the HeaterCapability interface: CommandQueue for sending + ACK matching for results</string>
+    <string name="heater_current_temp">Current Temperature</string>
+    <string name="heater_set_temp">Set Temperature</string>
+    <string name="heater_set_temp_hint">HeaterDevice.setTemp() → controller.send() → CommandQueue.submit(ackMatcher=null)</string>
+    <string name="heater_unit_celsius">°C</string>
+    <string name="heater_send_set">Send setting\n(no ACK)</string>
+    <string name="heater_query_title">Query Status (ACK wait + retry)</string>
+    <string name="heater_query_hint">HeaterDevice.queryStatus() → controller.sendAndWait(ack=TempReport, RetryPolicy.few(2))</string>
+    <string name="heater_query">Query Status</string>
+    <string name="heater_status_current">Current: %1$s°C</string>
+    <string name="heater_status_target">Target: %1$s°C</string>
+    <string name="heater_status_running">Running: %1$s</string>
+    <string name="heater_status_error_code">Error code: %1$d</string>
+    <string name="heater_observe_title">Live Temperature Observation (Flow auto-subscribe)</string>
+    <string name="heater_clear">Clear</string>
+    <string name="device_not_connected">⚠️ Please connect a device on the Connect page first</string>
+
+    <!-- Monitor -->
+    <string name="monitor_rate_title">Live Rate (HexMonitor)</string>
+    <string name="monitor_tx">→ TX</string>
+    <string name="monitor_rx">← RX</string>
+    <string name="monitor_tx_total">TX Total</string>
+    <string name="monitor_rx_total">RX Total</string>
+    <string name="monitor_tx_count">TX Packets</string>
+    <string name="monitor_rx_count">RX Packets</string>
+    <string name="monitor_errors">Errors</string>
+    <string name="monitor_tx_rate">TX Rate (K)</string>
+    <string name="monitor_rx_rate">RX Rate (K)</string>
+    <string name="monitor_hex_stream">Live HEX Stream (replay=128)</string>
+    <string name="monitor_reset">Reset</string>
+    <string name="monitor_empty">No data yet. Traffic will appear here automatically.</string>
+
+    <!-- Debug -->
+    <string name="debug_log_title">SerialLogger Log Stream</string>
+    <string name="debug_log_format">Format: [HH:mm:ss.SSS]  →/← TX/RX  HEX  // parsed</string>
+    <string name="debug_log_empty">No logs yet</string>
+    <string name="debug_frame_title">FrameAnalyzer Frame Analysis</string>
+    <string name="debug_hex_input">Enter HEX bytes (space separated)</string>
+    <string name="debug_hex_invalid">⚠️ Please enter valid HEX bytes</string>
+    <string name="debug_analyze">Analyze Frame</string>
+
+    <!-- OTA -->
+    <string name="ota_title">OTA Firmware Update</string>
+    <string name="ota_flow">Flow: Enter → Transfer (chunks) → Verify → Reboot</string>
+    <string name="ota_config">Update Configuration</string>
+    <string name="ota_sim_packets">Simulated Packets</string>
+    <string name="ota_state_idle">Idle</string>
+    <string name="ota_state_entering">Entering update mode…</string>
+    <string name="ota_state_transferring">Transferring firmware…</string>
+    <string name="ota_state_verifying">Verifying…</string>
+    <string name="ota_state_rebooting">Rebooting…</string>
+    <string name="ota_state_completed">✅ Update complete</string>
+    <string name="ota_state_failed">❌ Failed: %1$s</string>
+    <string name="ota_unknown">Unknown</string>
+    <string name="ota_progress">Update Progress</string>
+    <string name="ota_packets">Packet: %1$d/%2$d</string>
+    <string name="ota_start">Start Update</string>
+    <string name="ota_cancel">Cancel</string>
+
+    <!-- ViewModel messages -->
+    <string name="msg_set_temp_sent">✅ Target temperature %1$s°C sent</string>
+    <string name="msg_querying">⏳ Querying…</string>
+    <string name="msg_query_result">✅ current=%1$s°C target=%2$s°C running=%3$s</string>
+    <string name="msg_error">❌ %1$s</string>
+    <string name="msg_ota_needs_transport">OTA requires monitorTransport; pass it via createConnection</string>
+</resources>

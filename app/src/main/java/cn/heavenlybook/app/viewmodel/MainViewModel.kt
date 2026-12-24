@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cn.heavenlybook.app.R
 import cn.heavenlybook.app.model.ConnectionHandle
 import cn.heavenlybook.app.model.ProtocolType
 import cn.heavenlybook.app.model.TransportType
@@ -49,7 +50,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var bleWriteCharUuid by mutableStateOf("0000FFE1-0000-1000-8000-00805F9B34FB")
     var usbVendorId by mutableStateOf("0x1A86")
     var usbProductId by mutableStateOf("0x7523")
-    var modbusSlaveId by mutableStateOf("1")
+    var slaveId by mutableStateOf("1")
     var useAutoReconnect by mutableStateOf(false)
 
     // ── 运行状态 ────────────────────────────────────────────
@@ -128,7 +129,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     bleWriteCharUuid = bleWriteCharUuid,
                     usbVendorId = usbVendorId,
                     usbProductId = usbProductId,
-                    modbusSlaveId = modbusSlaveId.toIntOrNull() ?: 1,
+                    slaveId = slaveId.toIntOrNull() ?: 1,
                     useAutoReconnect = useAutoReconnect,
                     logger = logger,
                     hexMonitor = hexMonitor,
@@ -169,9 +170,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val temp = targetTemp.toFloatOrNull() ?: return@launch
                 handle.controller.send(mcu.device.annotation.HeaterProtocol.SetTemp(temp))
-                lastCommandResult = "✅ 设置温度 ${temp}°C 已发送"
+                lastCommandResult = getApplication<Application>().getString(R.string.msg_set_temp_sent, temp)
             } catch (e: Exception) {
-                lastCommandResult = "❌ ${e.message}"
+                lastCommandResult = getApplication<Application>().getString(R.string.msg_error, e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -180,7 +181,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val handle = connectionHandle ?: return@launch
             try {
-                lastCommandResult = "⏳ 查询中…"
+                lastCommandResult = getApplication<Application>().getString(R.string.msg_querying)
                 val msg = handle.controller.sendAndWait(
                     command = mcu.device.annotation.HeaterProtocol.QueryStatus,
                     ackMatcher = { it is mcu.device.annotation.HeaterProtocol.TempReport },
@@ -190,10 +191,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (msg is mcu.device.annotation.HeaterProtocol.TempReport) {
                     heaterStatus = HeaterStatus(msg.currentTemp, msg.targetTemp, msg.isRunning)
                     currentTemp = msg.currentTemp
-                    lastCommandResult = "✅ 当前=${msg.currentTemp}°C 目标=${msg.targetTemp}°C 运行=${msg.isRunning}"
+                    lastCommandResult = getApplication<Application>().getString(R.string.msg_query_result, msg.currentTemp, msg.targetTemp, msg.isRunning)
                 }
             } catch (e: Exception) {
-                lastCommandResult = "❌ ${e.message}"
+                lastCommandResult = getApplication<Application>().getString(R.string.msg_error, e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -220,6 +221,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         lastCommandResult = null
     }
 
+    /** 由 UI 层上报连接前置检查失败（如权限被拒绝）。 */
+    fun reportConnectionError(message: String) {
+        connectionError = message
+    }
+
     // ═════════════════════════════════════════════════════════
     //  OTA 操作
     // ═════════════════════════════════════════════════════════
@@ -230,7 +236,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val otaProtocol = SimpleHeaterOtaProtocol()
                 val transport = handle.monitorTransport
-                    ?: error("OTA 需要 monitorTransport，请通过 createConnection 传入")
+                    ?: error(getApplication<Application>().getString(R.string.msg_ota_needs_transport))
                 val otaCtrl = DeviceController(
                     transport = transport,
                     protocol = SimpleHeaterOtaFrameProtocol(),

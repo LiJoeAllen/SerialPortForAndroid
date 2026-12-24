@@ -19,8 +19,10 @@ class TcpDeviceServer<T : Any>(
     private val protocol: kotlin.reflect.KClass<T>,
     private val port: Int = 8500,
     val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    /** 从机地址（-1 = 不使用；M109E 等协议需要前缀从机地址） */
+    private val slaveId: Int = -1,
 ) {
-    private val engine = AnnotationProtocol(protocol)
+    private val engine = AnnotationProtocol(protocol, slaveId)
     private val serverSocket = ServerSocket()
     private var serverJob: Job? = null
     private val activeConnections = mutableListOf<ConnectionHandler>()
@@ -138,7 +140,8 @@ class TcpDeviceServer<T : Any>(
                         var offset = 0
                         while (offset < received.size) {
                             val chunk = received.copyOfRange(offset, received.size)
-                            val request = engine.decode(chunk)
+                            // 服务端解码请求帧：优先按 @Request 映射（兼容收发同命令号的协议如 JY-M401）
+                            val request = engine.decodeRequest(chunk)
                             if (request != null) {
                                 handleRequest(request)
                                 offset += 1

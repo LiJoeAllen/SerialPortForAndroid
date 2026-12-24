@@ -1,5 +1,6 @@
 package cn.heavenlybook.app.util
 
+import cn.heavenlybook.app.R
 import mcu.core.DeviceState
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -7,37 +8,37 @@ import org.junit.Test
 class StateLabelTest {
 
     @Test
-    fun `disconnected maps to 未连接`() {
-        assertEquals("未连接", stateLabel(DeviceState.Disconnected))
+    fun `disconnected maps to state_disconnected`() {
+        assertEquals(R.string.state_disconnected, stateLabelRes(DeviceState.Disconnected))
     }
 
     @Test
-    fun `connecting maps to 连接中`() {
-        assertEquals("连接中…", stateLabel(DeviceState.Connecting))
+    fun `connecting maps to state_connecting`() {
+        assertEquals(R.string.state_connecting, stateLabelRes(DeviceState.Connecting))
     }
 
     @Test
-    fun `handshaking maps to 协议握手`() {
-        assertEquals("协议握手…", stateLabel(DeviceState.Handshaking))
+    fun `handshaking maps to state_handshaking`() {
+        assertEquals(R.string.state_handshaking, stateLabelRes(DeviceState.Handshaking))
     }
 
     @Test
-    fun `connected maps to 已连接`() {
-        assertEquals("已连接", stateLabel(DeviceState.Connected))
+    fun `connected maps to state_connected`() {
+        assertEquals(R.string.state_connected, stateLabelRes(DeviceState.Connected))
     }
 
     @Test
-    fun `updating maps to 固件升级中`() {
-        assertEquals("固件升级中…", stateLabel(DeviceState.Updating))
+    fun `updating maps to state_updating`() {
+        assertEquals(R.string.state_updating, stateLabelRes(DeviceState.Updating))
     }
 
     @Test
-    fun `reconnecting maps to 重新连接`() {
-        assertEquals("重新连接…", stateLabel(DeviceState.Reconnecting))
+    fun `reconnecting maps to state_reconnecting`() {
+        assertEquals(R.string.state_reconnecting, stateLabelRes(DeviceState.Reconnecting))
     }
 
     @Test
-    fun `error maps to 错误`() {
-        assertEquals("错误", stateLabel(DeviceState.Error(RuntimeException("boom"))))
+    fun `error maps to state_error`() {
+        assertEquals(R.string.state_error, stateLabelRes(DeviceState.Error(RuntimeException("boom"))))
     }
 }

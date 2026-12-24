@@ -3,6 +3,8 @@ package cn.heavenlybook.app.util
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import cn.heavenlybook.app.R
 import cn.heavenlybook.app.model.ConnectionHandle
 import cn.heavenlybook.app.model.ProtocolType
 import cn.heavenlybook.app.model.TransportType
@@ -23,8 +25,6 @@ import mcu.device.annotation.WT24Protocol
 import mcu.device.debug.HexMonitor
 import mcu.device.debug.SerialLogger
 import mcu.runtime.AnnotationProtocol
-import mcu.protocol.FixedLengthFrameParser
-import mcu.protocol.ModbusRtuProtocol
 import mcu.transport.BleTransport
 import mcu.transport.ReconnectingTransport
 import mcu.transport.SerialTransport
@@ -32,15 +32,19 @@ import mcu.transport.TcpTransport
 import mcu.transport.UsbTransport
 import java.util.UUID
 
-fun stateLabel(state: DeviceState): String = when (state) {
-    is DeviceState.Disconnected -> "未连接"
-    is DeviceState.Connecting -> "连接中…"
-    is DeviceState.Handshaking -> "协议握手…"
-    is DeviceState.Connected -> "已连接"
-    is DeviceState.Updating -> "固件升级中…"
-    is DeviceState.Reconnecting -> "重新连接…"
-    is DeviceState.Error -> "错误"
+/** 设备状态对应的字符串资源 id（纯函数，JVM 可直接测试）。 */
+fun stateLabelRes(state: DeviceState): Int = when (state) {
+    is DeviceState.Disconnected -> R.string.state_disconnected
+    is DeviceState.Connecting -> R.string.state_connecting
+    is DeviceState.Handshaking -> R.string.state_handshaking
+    is DeviceState.Connected -> R.string.state_connected
+    is DeviceState.Updating -> R.string.state_updating
+    is DeviceState.Reconnecting -> R.string.state_reconnecting
+    is DeviceState.Error -> R.string.state_error
 }
+
+@Composable
+fun stateLabel(state: DeviceState): String = stringResource(stateLabelRes(state))
 
 @Composable
 fun stateColor(state: DeviceState) = when (state) {
@@ -66,7 +70,7 @@ fun createConnection(
     bleWriteCharUuid: String,
     usbVendorId: String,
     usbProductId: String,
-    modbusSlaveId: Int,
+    slaveId: Int,
     useAutoReconnect: Boolean,
     logger: SerialLogger,
     hexMonitor: HexMonitor,
@@ -99,19 +103,15 @@ fun createConnection(
     // 4. 注解协议引擎
     val protocol = when (protocolType) {
         ProtocolType.HEATER -> AnnotationProtocol(HeaterProtocol::class)
-        ProtocolType.MODBUS -> ModbusRtuProtocol(slaveId = modbusSlaveId)
-        ProtocolType.DSL -> AnnotationProtocol(HeaterProtocol::class)
         ProtocolType.JY_M401 -> AnnotationProtocol(JY_M401Protocol::class)
-        ProtocolType.M109E -> AnnotationProtocol(M109EProtocol::class, slaveId = modbusSlaveId.coerceIn(1, 8))
+        ProtocolType.M109E -> AnnotationProtocol(M109EProtocol::class, slaveId = slaveId.coerceIn(1, 8))
         ProtocolType.FREEZER -> AnnotationProtocol(FreezerV101Protocol::class)
         ProtocolType.WT24 -> AnnotationProtocol(WT24Protocol::class)
     }
 
-    // 5. 控制器
-    val controller = when (protocolType) {
-        ProtocolType.M109E -> DeviceFactory.create(transport = monitored, protocol = protocol, frameParser = FixedLengthFrameParser(20))
-        else -> DeviceFactory.create(transport = monitored, protocol = protocol)
-    }
+    // 5. 控制器（按协议自动选择帧解析器：定长 / 长度前缀，处理分包粘包）
+    val frameParser = (protocol as? AnnotationProtocol)?.createFrameParser()
+    val controller = DeviceFactory.create(transport = monitored, protocol = protocol, frameParser = frameParser)
 
     // 6. 日志
     val logScope = CoroutineScope(Dispatchers.IO + SupervisorJob())

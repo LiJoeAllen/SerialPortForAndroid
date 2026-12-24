@@ -1,5 +1,6 @@
 package cn.heavenlybook.app.ui.screen
 
+import cn.heavenlybook.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cn.heavenlybook.app.model.ConnectionHandle
 import mcu.device.ota.OtaProgress
@@ -49,9 +51,9 @@ fun OtaPanel(
     ) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("OTA 固件升级", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ota_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "流程: Enter → Transfer(分包) → Verify → Reboot",
+                    stringResource(R.string.ota_flow),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
@@ -64,12 +66,12 @@ fun OtaPanel(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("升级配置", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ota_config), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = otaTotalPackets,
                     onValueChange = onOtaTotalPacketsChange,
-                    label = { Text("模拟分包数") },
+                    label = { Text(stringResource(R.string.ota_sim_packets)) },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     enabled = !isRunning
@@ -79,16 +81,16 @@ fun OtaPanel(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             val (stateText, stateColor2) = when (otaState) {
-                OtaState.IDLE -> "空闲" to MaterialTheme.colorScheme.onSurface
-                OtaState.ENTERING -> "进入升级模式…" to MaterialTheme.colorScheme.tertiary
-                OtaState.TRANSFERRING -> "传输固件中…" to MaterialTheme.colorScheme.secondary
-                OtaState.VERIFYING -> "校验中…" to MaterialTheme.colorScheme.secondary
-                OtaState.REBOOTING -> "重启中…" to MaterialTheme.colorScheme.secondary
-                OtaState.COMPLETED -> "✅ 升级完成" to MaterialTheme.colorScheme.primary
-                OtaState.FAILED -> "❌ 失败: ${otaProgress.error?.message ?: "未知"}" to MaterialTheme.colorScheme.error
+                OtaState.IDLE -> stringResource(R.string.ota_state_idle) to MaterialTheme.colorScheme.onSurface
+                OtaState.ENTERING -> stringResource(R.string.ota_state_entering) to MaterialTheme.colorScheme.tertiary
+                OtaState.TRANSFERRING -> stringResource(R.string.ota_state_transferring) to MaterialTheme.colorScheme.secondary
+                OtaState.VERIFYING -> stringResource(R.string.ota_state_verifying) to MaterialTheme.colorScheme.secondary
+                OtaState.REBOOTING -> stringResource(R.string.ota_state_rebooting) to MaterialTheme.colorScheme.secondary
+                OtaState.COMPLETED -> stringResource(R.string.ota_state_completed) to MaterialTheme.colorScheme.primary
+                OtaState.FAILED -> stringResource(R.string.ota_state_failed, otaProgress.error?.message ?: stringResource(R.string.ota_unknown)) to MaterialTheme.colorScheme.error
             }
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("升级进度", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ota_progress), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stateText,
@@ -111,7 +113,7 @@ fun OtaPanel(
                     )
                     if (otaProgress.totalPackets > 0) {
                         Text(
-                            "包: ${otaProgress.currentPacket}/${otaProgress.totalPackets}",
+                            stringResource(R.string.ota_packets, otaProgress.currentPacket, otaProgress.totalPackets),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -128,18 +130,18 @@ fun OtaPanel(
                 onClick = onStartOta,
                 enabled = connected && !isRunning,
                 modifier = Modifier.weight(1f)
-            ) { Text("开始升级") }
+            ) { Text(stringResource(R.string.ota_start)) }
             OutlinedButton(
                 onClick = onCancelOta,
                 enabled = isRunning,
                 modifier = Modifier.weight(1f)
-            ) { Text("取消") }
+            ) { Text(stringResource(R.string.ota_cancel)) }
         }
 
         if (!connected) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "⚠️ 请先在「连接」页连接设备",
+                    stringResource(R.string.device_not_connected),
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.error
                 )

@@ -37,8 +37,9 @@ mcu-protocol/      协议实现层 —— ModBus、CRC、帧解析器
 mcu-transport/     传输层实现 —— 串口/蓝牙/USB/TCP
 mcu-device/        设备能力层 —— DeviceController + 注解协议定义
 mcu-runtime/       运行时引擎 —— 反射注解、自动编解码、连接管理
+mcu-server/        模拟器服务端 —— TCP 设备模拟器（供联调/测试）
 sp/                串口 JNI 封装
-app/               Demo 演示应用
+app/               MCU 调试平台应用
 py/                Python 协议分析工具
 ```
 
@@ -46,25 +47,25 @@ py/                Python 协议分析工具
 
 ### 添加依赖
 
-```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        maven("https://jitpack.io")
-        mavenCentral()
-    }
-}
+目前以源码模块方式引用（克隆本仓库后在 settings.gradle.kts 中 `include` 需要的模块）：
 
+```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.heavenlybook:mcu-annotations:1.0.0-SNAPSHOT")
-    implementation("io.github.heavenlybook:mcu-core:1.0.0-SNAPSHOT")
-    // Android 还需要
-    implementation(project(":mcu-transport"))
-    implementation(project(":mcu-device"))
+    implementation(project(":mcu-core"))
+    implementation(project(":mcu-annotations"))
+    implementation(project(":mcu-protocol"))
     implementation(project(":mcu-runtime"))
+    implementation(project(":mcu-device"))
+    implementation(project(":mcu-transport"))
+    implementation(project(":sp"))
 }
 ```
+
+纯 JVM 模块（mcu-core / mcu-annotations / mcu-protocol）可先执行
+`./gradlew publishToMavenLocal` 发布到本地 Maven 仓库后使用
+`implementation("io.github.heavenlybook:mcu-core:1.0.0-SNAPSHOT")` 引用。
+Android 模块（mcu-transport / mcu-device / mcu-runtime）需通过 `project(...)` 源码引用。
 
 ### 三步完成通信
 
@@ -89,14 +90,14 @@ sealed interface Freezer {
     data class Unlock(@Field(order = 0) val lockIndex: UByte) : McuCommand, McuMessage
 }
 
-// 第二步：连接设备
-import serialport.android.mcu.transport.SerialTransport
+// 第二步：连接设备（suspend，在协程中调用）
+import mcu.transport.SerialTransport
 val conn = Mcu.connect(Freezer::class, SerialTransport("/dev/ttyS0", 9600))
 
 // 第三步：发送和接收
-conn.fire(Freezer.Unlock(3u))                 // 一应不答
-val result = conn.send(Freezer.QueryStatus(true, 5.0f))  // 一应一答
-conn.observe(Freezer.QueryStatus::class).collect { msg ->
+conn.fire(Freezer.Unlock(3u))                        // 一应不答
+val result = conn.send(Freezer.QueryStatus(true, 5.0f)) // 一应一答，返回 Message?
+conn.observe<Freezer.QueryStatus>().collect { msg ->    // 监听指定类型的消息
     println("实时温度: ${msg.realTemp}")
 }
 ```
@@ -107,7 +108,7 @@ conn.observe(Freezer.QueryStatus::class).collect { msg ->
 val hub = McuHub()
 hub.connect("freezer-1", Freezer::class, SerialTransport("/dev/ttyS0", 9600))
 hub.connect("freezer-2", Freezer::class, SerialTransport("/dev/ttyS1", 9600), slaveId = 2)
-hub["freezer-1"]?.fire(Freezer.Unlock(3u))
+hub.fire("freezer-1", Freezer.Unlock(3u))
 hub.broadcast(Freezer.Unlock(3u))
 ```
 
@@ -141,7 +142,7 @@ hub.broadcast(Freezer.Unlock(3u))
 |------|------|------|
 | 一应一答 | `@Request` + `@Response` | `connection.send(cmd)` |
 | 一应不答 | `@Request(noResponse = true)` | `connection.fire(cmd)` |
-| 主动上报 | `@Event` | `connection.observe(T::class)` |
+| 主动上报 | `@Event` | `connection.observe<T>()` |
 
 ## 校验算法
 
@@ -151,6 +152,21 @@ hub.broadcast(Freezer.Unlock(3u))
 
 `SerialTransport` / `TcpTransport` / `BleTransport` / `UsbTransport` + `ReconnectingTransport`
 
+- BLE 需声明并通过运行时申请 `BLUETOOTH_CONNECT` 权限（Android 12+）
+- USB 需设备支持 USB Host（`android.hardware.usb.host`），首次访问会弹出系统授权框
+- 内置 TCP 设备模拟器服务：App「连接」页可一键启动（默认端口 8500），支持
+  heater / freezer / jy_m401 / wt24 / lock36 / m109e / midea 协议
+
+## 测试
+
+```bash
+# JVM 单元测试（Android 模块 + 纯 JVM 模块）
+./gradlew testDebugUnitTest :mcu-core:test :mcu-annotations:test :mcu-protocol:test --continue
+
+# 仪器化测试（需连接设备或已启动模拟器）
+./gradlew :app:connectedDebugAndroidTest :sp:connectedDebugAndroidTest
+```
+
 ## License
 
-Apache License 2.0
+Apache License 2.0（见 [LICENSE](LICENSE)）

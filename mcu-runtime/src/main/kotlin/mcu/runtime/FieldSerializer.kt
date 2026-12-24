@@ -86,7 +86,10 @@ internal object FieldSerializer {
                 if (bytes.size >= size) bytes.take(size).toList()
                 else (bytes.toList() + ByteArray(size - bytes.size).toList())
             }
-            is ByteArray -> v.toList()
+            is ByteArray -> {
+                if (v.size >= size) v.take(size).toList()
+                else (v.toList() + ByteArray(size - v.size).toList())
+            }
             else -> error("不支持的字段类型: ${v::class}")
         }
     }
@@ -121,6 +124,7 @@ internal object FieldSerializer {
                 } else Float.fromBits(rb(bytes).toInt())
             }
             String::class -> bytes.toString(Charsets.US_ASCII).trimEnd('\u0000', ' ')
+            ByteArray::class -> bytes
             else -> error("不支持的字段类型: $kc")
         }
     }

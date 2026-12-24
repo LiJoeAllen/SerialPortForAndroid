@@ -65,13 +65,18 @@ class DeviceSimulatorService : Service() {
     }
 
     private fun startServer(pc: kotlin.reflect.KClass<Any>, port: Int, key: String) {
-        server = TcpDeviceServer(pc, port, scope)
+        // M109E 帧内自带从机地址（作为 1 字节前缀处理），服务端需配置从机地址
+        val slaveId = if (key == "m109e") 1 else -1
+        server = TcpDeviceServer(pc, port, scope, slaveId)
         server?.let { s ->
             when (key) {
                 "heater" -> s.useSimulator(HeaterSimulator())
                 "freezer" -> s.useSimulator(FreezerSimulator())
-                "jy_m401" -> s.useSimulator(FreezerSimulator())
-                else -> {}
+                "jy_m401" -> s.useSimulator(JY_M401Simulator())
+                "wt24" -> s.useSimulator(Wt24Simulator())
+                "lock36" -> s.useSimulator(Lock36Simulator())
+                "m109e" -> s.useSimulator(M109ESimulator())
+                "midea" -> s.useSimulator(MideaCabinetSimulator())
             }
         }
         server?.start()

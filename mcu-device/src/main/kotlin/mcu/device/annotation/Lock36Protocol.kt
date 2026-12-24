@@ -34,10 +34,10 @@ sealed interface Lock36Protocol {
     data class ReadLock(
         @Field(order = 0) val addr: UByte,
         @Field(order = 1) val lockIndex: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     @Request(command = 0x80)
-    data class ReadAll(@Field(order = 0) val addr: UByte) : McuCommand
+    data class ReadAll(@Field(order = 0) val addr: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x80)
     data class SingleLockStatus(
@@ -65,10 +65,10 @@ sealed interface Lock36Protocol {
     data class OpenLock(
         @Field(order = 0) val addr: UByte,
         @Field(order = 1) val lockIndex: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     @Request(command = 0x8A)
-    data class OpenAll(@Field(order = 0) val addr: UByte) : McuCommand
+    data class OpenAll(@Field(order = 0) val addr: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x8A)
     data class OpenLockResult(
@@ -89,5 +89,5 @@ sealed interface Lock36Protocol {
         @Field(order = 3) val bitmap24_17: UByte,
         @Field(order = 4) val bitmap32_25: UByte,
         @Field(order = 5) val bitmap36_33: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 }

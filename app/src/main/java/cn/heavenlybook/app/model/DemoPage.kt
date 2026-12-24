@@ -1,9 +1,11 @@
 package cn.heavenlybook.app.model
 
-enum class DemoPage(val label: String, val icon: String) {
-    CONNECTION("连接", "⚙"),
-    HEATER("加热器", "🔥"),
-    MONITOR("监控", "📊"),
-    DEBUG("调试", "🔍"),
-    OTA("升级", "⬆"),
+import cn.heavenlybook.app.R
+
+enum class DemoPage(val labelRes: Int, val icon: String) {
+    CONNECTION(R.string.nav_connection, "⚙"),
+    HEATER(R.string.nav_heater, "🔥"),
+    MONITOR(R.string.nav_monitor, "📊"),
+    DEBUG(R.string.nav_debug, "🔍"),
+    OTA(R.string.nav_ota, "⬆"),
 }

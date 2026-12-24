@@ -30,7 +30,7 @@ sealed interface M109EProtocol {
 
     /** 获取序列号 01H */
     @Request(command = 0x01)
-    data object GetSerial : McuCommand
+    data object GetSerial : McuCommand, McuMessage
 
     @Response(command = 0x01)
     data class SerialNumberReport(
@@ -46,7 +46,7 @@ sealed interface M109EProtocol {
 
     /** 查询电机状态 03H */
     @Request(command = 0x03)
-    data object MotorPoll : McuCommand
+    data object MotorPoll : McuCommand, McuMessage
 
     @Response(command = 0x03)
     data class MotorStatusReport(
@@ -69,35 +69,35 @@ sealed interface M109EProtocol {
         @Field(order = 4) val reserved: UByte = 0u,
         @Field(order = 5) val timeoutDs: UByte,
         @Field(order = 6) val lockTimeDs: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     @Response(command = 0x05)
     data class MotorRunResult(@Field(order = 0) val result: UByte) : McuMessage
 
     /** 读温度 07H */
     @Request(command = 0x07)
-    data object ReadTemp : McuCommand
+    data object ReadTemp : McuCommand, McuMessage
 
     @Response(command = 0x07)
     data class TempReport(@Field(order = 0, scaling = 10f) val celsius: Float) : McuMessage
 
     /** 开关光幕 0BH */
     @Request(command = 0x0B)
-    data class LaserControl(@Field(order = 0) val on: Boolean) : McuCommand
+    data class LaserControl(@Field(order = 0) val on: Boolean) : McuCommand, McuMessage
 
     @Response(command = 0x0B)
     data class LaserControlResult(@Field(order = 0) val success: Boolean) : McuMessage
 
     /** 读光幕状态 0CH */
     @Request(command = 0x0C)
-    data object ReadLaser : McuCommand
+    data object ReadLaser : McuCommand, McuMessage
 
     @Response(command = 0x0C)
     data class ReadLaserReport(@Field(order = 0) val status: UByte) : McuMessage
 
     /** 读光幕遮挡计数 0DH */
     @Request(command = 0x0D)
-    data object ReadLaserCount : McuCommand
+    data object ReadLaserCount : McuCommand, McuMessage
 
     @Response(command = 0x0D)
     data class LaserCountReport(@Field(order = 0) val count: UShort) : McuMessage
@@ -107,14 +107,14 @@ sealed interface M109EProtocol {
     data class WriteDO(
         @Field(order = 0) val channel: UByte,
         @Field(order = 1) val on: Boolean,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     @Response(command = 0x08)
     data class WriteDOResult(@Field(order = 0) val success: Boolean) : McuMessage
 
     /** 读开关量输入 09H */
     @Request(command = 0x09)
-    data object ReadDI : McuCommand
+    data object ReadDI : McuCommand, McuMessage
 
     @Response(command = 0x09)
     data class ReadDIReport(
@@ -126,7 +126,7 @@ sealed interface M109EProtocol {
 
     /** 读温湿度 10H */
     @Request(command = 0x10)
-    data object ReadRHTemp : McuCommand
+    data object ReadRHTemp : McuCommand, McuMessage
 
     @Response(command = 0x10)
     data class RHTempReport(
@@ -136,7 +136,7 @@ sealed interface M109EProtocol {
 
     /** 读单个电机开关 2AH */
     @Request(command = 0x2A)
-    data class ReadSingleSwitch(@Field(order = 0) val motorIndex: UByte) : McuCommand
+    data class ReadSingleSwitch(@Field(order = 0) val motorIndex: UByte) : McuCommand, McuMessage
 
     @Response(command = 0x2A)
     data class ReadSwitchReport(
@@ -146,7 +146,7 @@ sealed interface M109EProtocol {
 
     /** 读一层电机开关 2BH */
     @Request(command = 0x2B)
-    data object ReadLayerSwitch : McuCommand
+    data object ReadLayerSwitch : McuCommand, McuMessage
 
     @Response(command = 0x2B)
     data class ReadLayerSwitchReport(@Field(order = 0, size = 10) val states: ByteArray) : McuMessage {
@@ -160,5 +160,5 @@ sealed interface M109EProtocol {
 
     /** 设置板卡地址 FFH */
     @Request(command = 0xFF, noResponse = true)
-    data class SetAddress(@Field(order = 0) val newAddress: UByte) : McuCommand
+    data class SetAddress(@Field(order = 0) val newAddress: UByte) : McuCommand, McuMessage
 }

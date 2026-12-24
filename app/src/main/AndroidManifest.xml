@@ -15,6 +15,27 @@
     <!-- 串口通信相关权限 -->
     <uses-permission android:name="android.permission.ACCESS_SUPERUSER" />
 
+    <!-- 蓝牙 BLE 传输（Android 12+ 需要运行时申请 BLUETOOTH_CONNECT/SCAN） -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- USB Host（USB 传输）；无 USB Host 硬件的设备也可安装 -->
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

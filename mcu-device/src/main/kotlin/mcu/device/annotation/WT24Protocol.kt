@@ -34,11 +34,11 @@ sealed interface WT24Protocol {
     data class ReadLock(
         @Field(order = 0) val addr: UByte,
         @Field(order = 1) val lockIndex: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     /** 读全部锁状态 80H（地址+0x00+0x33） */
     @Request(command = 0x80)
-    data class ReadAll(@Field(order = 0) val addr: UByte) : McuCommand
+    data class ReadAll(@Field(order = 0) val addr: UByte) : McuCommand, McuMessage
 
     /** 单锁状态回复（5字节：CMD ADDR LOCK STATUS XOR） */
     @Response(command = 0x80)
@@ -71,11 +71,11 @@ sealed interface WT24Protocol {
     data class OpenLock(
         @Field(order = 0) val addr: UByte,
         @Field(order = 1) val lockIndex: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     /** 全开 8AH（lockIndex=00） */
     @Request(command = 0x8A)
-    data class OpenAll(@Field(order = 0) val addr: UByte) : McuCommand
+    data class OpenAll(@Field(order = 0) val addr: UByte) : McuCommand, McuMessage
 
     /** 开锁结果 8AH 回复 */
     @Response(command = 0x8A)
@@ -105,5 +105,5 @@ sealed interface WT24Protocol {
         @Field(order = 1) val bitmap24_17: UByte,
         @Field(order = 2) val bitmap16_9: UByte,
         @Field(order = 3) val bitmap8_1: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 }

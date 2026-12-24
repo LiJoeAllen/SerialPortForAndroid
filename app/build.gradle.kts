@@ -23,11 +23,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // 正式发布请替换为正式签名；默认复用 debug 签名，便于本地验证与 CI 打包
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -64,9 +67,4 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-
-    // 设备兼容框架：https://github.com/getActivity/DeviceCompat
-    implementation(libs.devicecompat)
-// 权限请求框架：https://github.com/getActivity/XXPermissions
-    implementation(libs.xxpermissions)
 }

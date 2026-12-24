@@ -1,21 +1,20 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ── MCU 通信框架 ─────────────────────────────────────────────
+# 注解协议引擎依赖反射读取 @McuProtocol/@Request/@Response/@Field 注解、
+# 嵌套类与属性，必须整体保留类名与注解信息，否则 R8 混淆后协议无法工作。
+-keep class mcu.annotation.** { *; }
+-keep class mcu.core.** { *; }
+-keep class mcu.protocol.** { *; }
+-keep class mcu.transport.** { *; }
+-keep class mcu.device.** { *; }
+-keep class mcu.runtime.** { *; }
+-keep class mcu.server.** { *; }
+-keep class serialport.android.** { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# kotlin-reflect 反射支持
+-keep class kotlin.Metadata { *; }
+-keep class kotlin.reflect.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# 保留行号信息便于崩溃栈定位
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

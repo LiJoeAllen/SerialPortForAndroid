@@ -1,5 +1,6 @@
 package cn.heavenlybook.app.ui.screen
 
+import cn.heavenlybook.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mcu.device.debug.FrameAnalyzer
@@ -45,16 +47,16 @@ fun DebugPanel(
                 .weight(1f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("SerialLogger 日志流", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.debug_log_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "格式: [HH:mm:ss.SSS]  →/← TX/RX  HEX  // 解析",
+                    stringResource(R.string.debug_log_format),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 if (logEntries.isEmpty()) {
                     Text(
-                        "暂无日志",
+                        stringResource(R.string.debug_log_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -79,14 +81,15 @@ fun DebugPanel(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("FrameAnalyzer 帧分析", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.debug_frame_title), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 var analyzeHex by remember { mutableStateOf("") }
                 var analyzeResult by remember { mutableStateOf<String?>(null) }
+                val invalidHexMessage = stringResource(R.string.debug_hex_invalid)
                 OutlinedTextField(
                     value = analyzeHex,
                     onValueChange = { analyzeHex = it },
-                    label = { Text("输入 HEX 字节 (空格分隔)") },
+                    label = { Text(stringResource(R.string.debug_hex_input)) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
                     maxLines = 1
@@ -106,9 +109,9 @@ fun DebugPanel(
                             checksumSize = 2
                         )
                     } else {
-                        analyzeResult = "⚠️ 请输入有效的 HEX 字节"
+                        analyzeResult = invalidHexMessage
                     }
-                }, enabled = analyzeHex.isNotBlank()) { Text("分析帧结构") }
+                }, enabled = analyzeHex.isNotBlank()) { Text(stringResource(R.string.debug_analyze)) }
                 analyzeResult?.let { result ->
                     Spacer(Modifier.height(8.dp)); HorizontalDivider(); Spacer(Modifier.height(8.dp))
                     Text(

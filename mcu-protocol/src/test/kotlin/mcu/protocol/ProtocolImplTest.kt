@@ -94,6 +94,41 @@ class LengthFrameParserTest {
         assertArrayEquals(ba(0x01, 0x01), frames[0])
         assertArrayEquals(ba(0x02, 0xAA, 0xBB), frames[1])
     }
+
+    @Test
+    fun `trailingBytes count toward total frame length`() {
+        // HeaterProtocol 样式：AA 55 LEN CMD PAYLOAD CRC，LEN 不含帧头/长度/CRC
+        // TempReport 帧 11 字节：AA 55 06 81 01 2C 01 28 01 + CRC(2)
+        val frame = ba(
+            0xAA, 0x55, 0x06, 0x81, 0x01, 0x2C, 0x01, 0x28, 0x01, 0x12, 0x34,
+        )
+        val p = LengthFrameParser(
+            lengthFieldOffset = 2, lengthFieldSize = 1,
+            lengthIncludesSelf = false, minFrameSize = 3,
+            trailingBytes = 2, // CRC(2) 未计入 LEN
+        )
+        // 分两段喂入，模拟串口分包
+        assertTrue(p.feed(frame.copyOfRange(0, 5)).isEmpty())
+        val frames = p.feed(frame.copyOfRange(5, frame.size))
+        assertEquals(1, frames.size)
+        assertArrayEquals(frame, frames[0])
+    }
+
+    @Test
+    fun `multiple frames with trailingBytes`() {
+        val p = LengthFrameParser(
+            lengthFieldOffset = 2, lengthFieldSize = 1,
+            lengthIncludesSelf = false, minFrameSize = 3,
+            trailingBytes = 2,
+        )
+        // 两个连续帧（LEN=2 → 各 7 字节：AA 55 02 CMD PAYLOAD CRC）
+        val f1 = ba(0xAA, 0x55, 0x02, 0x81, 0x01, 0x2C, 0xAB)
+        val f2 = ba(0xAA, 0x55, 0x02, 0x81, 0x03, 0x2C, 0xCD)
+        val frames = p.feed(f1 + f2)
+        assertEquals(2, frames.size)
+        assertArrayEquals(f1, frames[0])
+        assertArrayEquals(f2, frames[1])
+    }
 }
 
 class HeaderTailFrameParserTest {

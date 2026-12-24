@@ -27,10 +27,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.heavenlybook.app.R
 import cn.heavenlybook.app.model.ConnectionHandle
 import cn.heavenlybook.app.model.ProtocolType
 import cn.heavenlybook.app.model.TransportType
@@ -63,8 +65,8 @@ fun ConnectionPanel(
     onUsbVendorIdChange: (String) -> Unit,
     usbProductId: String,
     onUsbProductIdChange: (String) -> Unit,
-    modbusSlaveId: String,
-    onModbusSlaveIdChange: (String) -> Unit,
+    slaveId: String,
+    onSlaveIdChange: (String) -> Unit,
     useAutoReconnect: Boolean,
     onUseAutoReconnectChange: (Boolean) -> Unit,
     isConnecting: Boolean,
@@ -89,7 +91,7 @@ fun ConnectionPanel(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        "设备状态 · 已连接",
+                        stringResource(R.string.conn_device_state),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(Modifier.height(8.dp))
@@ -101,7 +103,7 @@ fun ConnectionPanel(
                     )
                     if (deviceState is DeviceState.Error) {
                         Text(
-                            text = deviceState.reason.message ?: "未知错误",
+                            text = deviceState.reason.message ?: stringResource(R.string.conn_unknown_error),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -113,7 +115,7 @@ fun ConnectionPanel(
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("传输层", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.conn_transport_layer), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         TransportType.entries.forEach { t ->
@@ -124,7 +126,7 @@ fun ConnectionPanel(
                                     index = t.ordinal,
                                     count = TransportType.entries.size,
                                 ),
-                            ) { Text(t.label, fontSize = 12.sp) }
+                            ) { Text(stringResource(t.labelRes), fontSize = 12.sp) }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -133,13 +135,13 @@ fun ConnectionPanel(
                             OutlinedTextField(
                                 value = serialPath,
                                 onValueChange = onSerialPathChange,
-                                label = { Text("串口路径") },
+                                label = { Text(stringResource(R.string.conn_serial_path)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("/dev/ttyS0") })
                             OutlinedTextField(
                                 value = serialBaudRate,
                                 onValueChange = onSerialBaudRateChange,
-                                label = { Text("波特率") },
+                                label = { Text(stringResource(R.string.conn_baud_rate)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 placeholder = { Text("9600") })
@@ -149,13 +151,13 @@ fun ConnectionPanel(
                             OutlinedTextField(
                                 value = tcpHost,
                                 onValueChange = onTcpHostChange,
-                                label = { Text("主机地址") },
+                                label = { Text(stringResource(R.string.conn_tcp_host)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("127.0.0.1") })
                             OutlinedTextField(
                                 value = tcpPort,
                                 onValueChange = onTcpPortChange,
-                                label = { Text("端口") },
+                                label = { Text(stringResource(R.string.conn_tcp_port)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 placeholder = { Text("8500") })
@@ -165,19 +167,19 @@ fun ConnectionPanel(
                             OutlinedTextField(
                                 value = bleAddress,
                                 onValueChange = onBleAddressChange,
-                                label = { Text("MAC 地址") },
+                                label = { Text(stringResource(R.string.conn_ble_address)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("00:11:22:33:44:55") })
                             OutlinedTextField(
                                 value = bleServiceUuid,
                                 onValueChange = onBleServiceUuidChange,
-                                label = { Text("Service UUID") },
+                                label = { Text(stringResource(R.string.conn_ble_service_uuid)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("0000FFE0-...") })
                             OutlinedTextField(
                                 value = bleWriteCharUuid,
                                 onValueChange = onBleWriteCharUuidChange,
-                                label = { Text("Write/Notify UUID") },
+                                label = { Text(stringResource(R.string.conn_ble_char_uuid)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("0000FFE1-...") })
                         }
@@ -186,13 +188,13 @@ fun ConnectionPanel(
                             OutlinedTextField(
                                 value = usbVendorId,
                                 onValueChange = onUsbVendorIdChange,
-                                label = { Text("Vendor ID (HEX)") },
+                                label = { Text(stringResource(R.string.conn_usb_vendor_id)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("0x1A86") })
                             OutlinedTextField(
                                 value = usbProductId,
                                 onValueChange = onUsbProductIdChange,
-                                label = { Text("Product ID (HEX)") },
+                                label = { Text(stringResource(R.string.conn_usb_product_id)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("0x7523") })
                         }
@@ -204,7 +206,7 @@ fun ConnectionPanel(
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("协议层", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.conn_protocol_layer), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         ProtocolType.entries.forEach { p ->
@@ -215,15 +217,15 @@ fun ConnectionPanel(
                                     index = p.ordinal,
                                     count = ProtocolType.entries.size,
                                 ),
-                            ) { Text(p.label, fontSize = 12.sp) }
+                            ) { Text(stringResource(p.labelRes), fontSize = 12.sp) }
                         }
                     }
-                    if (protocolType == ProtocolType.MODBUS) {
+                    if (protocolType == ProtocolType.M109E) {
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
-                            value = modbusSlaveId,
-                            onValueChange = onModbusSlaveIdChange,
-                            label = { Text("ModBus Slave ID (1-247)") },
+                            value = slaveId,
+                            onValueChange = onSlaveIdChange,
+                            label = { Text(stringResource(R.string.conn_slave_id)) },
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
@@ -236,12 +238,12 @@ fun ConnectionPanel(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        "本机模拟器服务端",
+                        stringResource(R.string.conn_local_simulator),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "在手机上模拟 MCU 设备，App 通过 localhost 连接测试",
+                        stringResource(R.string.conn_local_simulator_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -253,7 +255,7 @@ fun ConnectionPanel(
                         OutlinedTextField(
                             value = serverPort,
                             onValueChange = onServerPortChange,
-                            label = { Text("端口") },
+                            label = { Text(stringResource(R.string.conn_tcp_port)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             enabled = !isServerRunning,
@@ -264,7 +266,7 @@ fun ConnectionPanel(
                             onClick = onToggleServer,
                             enabled = true,
                         ) {
-                            Text(if (isServerRunning) "停止" else "启动")
+                            Text(stringResource(if (isServerRunning) R.string.conn_stop else R.string.conn_start))
                         }
                     }
                 }
@@ -274,7 +276,7 @@ fun ConnectionPanel(
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("高级", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.conn_advanced), style = MaterialTheme.typography.titleSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
                             checked = useAutoReconnect,
@@ -282,7 +284,7 @@ fun ConnectionPanel(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "自动重连 (ReconnectingTransport)",
+                            stringResource(R.string.conn_auto_reconnect),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -293,7 +295,7 @@ fun ConnectionPanel(
         item {
             if (connectionError != null) {
                 Text(
-                    text = "连接失败: $connectionError",
+                    text = stringResource(R.string.conn_connect_failed, connectionError ?: ""),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -315,13 +317,13 @@ fun ConnectionPanel(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(if (isConnecting) "连接中…" else "连接")
+                    Text(stringResource(if (isConnecting) R.string.conn_connecting else R.string.conn_connect))
                 }
                 OutlinedButton(
                     onClick = onDisconnect,
                     enabled = isConnected,
                     modifier = Modifier.weight(1f)
-                ) { Text("断开") }
+                ) { Text(stringResource(R.string.conn_disconnect)) }
             }
         }
     }

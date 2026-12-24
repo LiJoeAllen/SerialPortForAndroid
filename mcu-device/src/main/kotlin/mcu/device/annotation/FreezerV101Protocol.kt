@@ -17,7 +17,8 @@ import mcu.annotation.*
 @McuProtocol(
     header = [0x5A, 0xA5],
     length = LengthField(size = 1, includesHeader = false, includesCommand = true, extra = 4),  // 4 = prefix(2) + CRC(2)
-    checksum = ChecksumField(type = ChecksumType.CRC16_MODBUS, target = ChecksumTarget.COMMAND_PAYLOAD),
+    // 文档：CRC16 覆盖 帧头+长度+类型+地址+命令+数据（整帧除 CRC 外）
+    checksum = ChecksumField(type = ChecksumType.CRC16_MODBUS, target = ChecksumTarget.ALL),
     prefixBytes = [0x02, 0x01],
 )
 sealed interface FreezerV101Protocol {
@@ -79,22 +80,22 @@ sealed interface FreezerV101Protocol {
     data class AdLightMode(
         @Field(order = 0) val mode: UByte,
         @Field(order = 1) val delaySec: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     /** 广告灯开关 06H */
     @Request(command = 0x06, noResponse = true)
-    data class AdLightSwitch(@Field(order = 0) val on: Boolean) : McuCommand
+    data class AdLightSwitch(@Field(order = 0) val on: Boolean) : McuCommand, McuMessage
 
     /** 柜体灯模式 07H */
     @Request(command = 0x07, noResponse = true)
     data class CabinetLightMode(
         @Field(order = 0) val mode: UByte,
         @Field(order = 1) val delaySec: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     /** 柜体灯开关 08H */
     @Request(command = 0x08, noResponse = true)
-    data class CabinetLightSwitch(@Field(order = 0) val on: Boolean) : McuCommand
+    data class CabinetLightSwitch(@Field(order = 0) val on: Boolean) : McuCommand, McuMessage
 
     // ═════════════════════════════════════════════════════════
     //  红外 09H
@@ -105,7 +106,7 @@ sealed interface FreezerV101Protocol {
     data class IRMode(
         @Field(order = 0) val mode: UByte,
         @Field(order = 1) val delaySec: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     // ═════════════════════════════════════════════════════════
     //  温控器 20H~25H
@@ -113,33 +114,38 @@ sealed interface FreezerV101Protocol {
 
     /** 温控器开关 20H */
     @Request(command = 0x20, noResponse = true)
-    data class ThermostatSwitch(@Field(order = 0) val on: Boolean) : McuCommand
+    data class ThermostatSwitch(@Field(order = 0) val on: Boolean) : McuCommand, McuMessage
 
-    /** 温度设置 21H */
+    /** 温度设置 21H（1 字节有符号：0xFF = -1℃，负温度 = 256 - |温度|） */
     @Request(command = 0x21, noResponse = true)
-    data class SetTemp(@Field(order = 0, scaling = 10f) val tempCelsius: Float) : McuCommand, McuMessage
+    data class SetTemp(@Field(order = 0) val tempCelsius: Byte) : McuCommand, McuMessage
 
     /** 自动化霜 23H */
     @Request(command = 0x23, noResponse = true)
     data class AutoDefrost(
         @Field(order = 0) val intervalHours: UByte,
         @Field(order = 1) val durationMinutes: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     /** 手动化霜 24H */
     @Request(command = 0x24, noResponse = true)
-    data class ManualDefrost(@Field(order = 0) val durationMinutes: UByte) : McuCommand
+    data class ManualDefrost(@Field(order = 0) val durationMinutes: UByte) : McuCommand, McuMessage
 
     /** 板卡状态查询 25H → 0xA5 */
     @Request(command = 0x25)
     data object BoardStatusQuery : McuCommand, McuMessage
 
-    /** 板卡状态回复 0xA5 */
+    /**
+     * 板卡状态回复 0xA5（11 字节：Z1~Z11 各 1 字节）。
+     *
+     * 温度按文档为 1 字节有符号数：>=0 直接表示，负温度 = 256 - |温度|（即二进制补码）。
+     * 实时温度 0xCE 表示温控探头故障。
+     */
     @Response(command = 0xA5)
     data class BoardStatusReport(
         @Field(order = 0) val thermostatOn: Boolean,
-        @Field(order = 1, scaling = 10f) val realTemp: Float,
-        @Field(order = 2, scaling = 10f) val targetTemp: Float,
+        @Field(order = 1) val realTemp: Byte,
+        @Field(order = 2) val targetTemp: Byte,
         @Field(order = 3) val compressorOn: Boolean,
         @Field(order = 4) val condenserOn: Boolean,
         @Field(order = 5) val irTriggered: Boolean,

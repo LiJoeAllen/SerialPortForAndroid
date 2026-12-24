@@ -60,14 +60,9 @@ class SerialLogger(
     }
 
     private fun currentTime(): String {
-        val now = java.time.LocalTime.now()
-        return String.format(
-            "%02d:%02d:%02d.%03d",
-            now.hour,
-            now.minute,
-            now.second,
-            now.nano / 1_000_000
-        )
+        // java.time.LocalTime 需要 API 26+，用 SimpleDateFormat 兼容低版本设备
+        val fmt = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+        return fmt.format(java.util.Date())
     }
 
     private fun ByteArray.toHexString(): String = joinToString(" ") { byte ->

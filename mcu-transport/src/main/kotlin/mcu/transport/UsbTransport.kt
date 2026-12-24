@@ -1,11 +1,17 @@
 package mcu.transport
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
+import android.os.Build
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +24,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import mcu.core.Transport
 import java.io.IOException
 import kotlin.coroutines.CoroutineContext
@@ -78,6 +85,9 @@ class UsbTransport(
         if (isOpen) return
         try {
             val (device, mgr) = findDevice()
+            if (!ensurePermission(device, mgr)) {
+                throw IOException("USB permission denied: vendor=0x${vendorId.toString(16)}")
+            }
             val conn = mgr.openDevice(device)
                 ?: throw IOException("Failed to open USB device")
 
@@ -147,6 +157,51 @@ class UsbTransport(
 
     // ─── 内部方法 ───────────────────────────────────────────────
 
+    /**
+     * 确认已获得 USB 设备访问授权；没有授权时弹出系统授权对话框并等待用户选择（最多 10s）。
+     */
+    private suspend fun ensurePermission(device: UsbDevice, mgr: UsbManager): Boolean {
+        if (mgr.hasPermission(device)) return true
+        val deferred = CompletableDeferred<Boolean>()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                if (intent.action != ACTION_USB_PERMISSION) return
+                val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                if (deferred.isActive) deferred.complete(granted)
+            }
+        }
+        val filter = IntentFilter(ACTION_USB_PERMISSION)
+        val registered = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                context.registerReceiver(receiver, filter)
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+        if (!registered) return false
+        try {
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(ACTION_USB_PERMISSION).setPackage(context.packageName),
+                flags,
+            )
+            mgr.requestPermission(device, pendingIntent)
+            return withTimeoutOrNull(10_000) { deferred.await() } ?: false
+        } finally {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun findDevice(): Pair<UsbDevice, UsbManager> {
         val mgr = context.getSystemService(Context.USB_SERVICE) as UsbManager
         val devices = mgr.deviceList ?: throw IOException("No USB devices found")
@@ -190,5 +245,9 @@ class UsbTransport(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val ACTION_USB_PERMISSION = "mcu.transport.USB_PERMISSION"
     }
 }

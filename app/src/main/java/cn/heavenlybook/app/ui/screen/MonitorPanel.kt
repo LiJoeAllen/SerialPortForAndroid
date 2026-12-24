@@ -1,5 +1,6 @@
 package cn.heavenlybook.app.ui.screen
 
+import cn.heavenlybook.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.heavenlybook.app.ui.component.StatItem
@@ -46,36 +48,36 @@ fun MonitorPanel(
     ) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("实时速率 (HexMonitor)", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.monitor_rate_title), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    StatItem("→ TX", "${String.format("%.1f", hexStats.txBps)} B/s")
-                    StatItem("← RX", "${String.format("%.1f", hexStats.rxBps)} B/s")
+                    StatItem(stringResource(R.string.monitor_tx), "${String.format("%.1f", hexStats.txBps)} B/s")
+                    StatItem(stringResource(R.string.monitor_rx), "${String.format("%.1f", hexStats.rxBps)} B/s")
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    StatItem("TX 总量", "${hexStats.txBytes} B")
-                    StatItem("RX 总量", "${hexStats.rxBytes} B")
+                    StatItem(stringResource(R.string.monitor_tx_total), "${hexStats.txBytes} B")
+                    StatItem(stringResource(R.string.monitor_rx_total), "${hexStats.rxBytes} B")
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    StatItem("TX 包", "${hexStats.txCount}")
-                    StatItem("RX 包", "${hexStats.rxCount}")
-                    StatItem("错误", "${hexStats.errorCount}")
+                    StatItem(stringResource(R.string.monitor_tx_count), "${hexStats.txCount}")
+                    StatItem(stringResource(R.string.monitor_rx_count), "${hexStats.rxCount}")
+                    StatItem(stringResource(R.string.monitor_errors), "${hexStats.errorCount}")
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    StatItem("TX 速率(K)", "${String.format("%.2f", hexStats.txKbps)} Kbps")
-                    StatItem("RX 速率(K)", "${String.format("%.2f", hexStats.rxKbps)} Kbps")
+                    StatItem(stringResource(R.string.monitor_tx_rate), "${String.format("%.2f", hexStats.txKbps)} Kbps")
+                    StatItem(stringResource(R.string.monitor_rx_rate), "${String.format("%.2f", hexStats.rxKbps)} Kbps")
                 }
             }
         }
@@ -91,15 +93,15 @@ fun MonitorPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("实时 HEX 流 (replay=128)", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.monitor_hex_stream), style = MaterialTheme.typography.titleSmall)
                     TextButton(onClick = { runBlocking { hexMonitor.reset() } }) {
-                        Text("重置")
+                        Text(stringResource(R.string.monitor_reset))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 if (hexEntries.isEmpty()) {
                     Text(
-                        "暂无数据，收发数据后自动显示",
+                        stringResource(R.string.monitor_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -112,7 +114,7 @@ fun MonitorPanel(
                     ) {
                         items(hexEntries.reversed().take(64)) { entry ->
                             val tag =
-                                if (entry.direction == HexMonitor.Direction.TX) "→ TX" else "← RX"
+                                if (entry.direction == HexMonitor.Direction.TX) stringResource(R.string.monitor_tx) else stringResource(R.string.monitor_rx)
                             val color =
                                 if (entry.direction == HexMonitor.Direction.TX) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
                             Column {

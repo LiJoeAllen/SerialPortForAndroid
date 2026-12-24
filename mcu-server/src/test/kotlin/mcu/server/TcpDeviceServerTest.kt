@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import mcu.device.annotation.HeaterProtocol
+import mcu.device.annotation.JY_M401Protocol
 import mcu.runtime.AnnotationProtocol
 import mcu.runtime.MonitorEvent
 import org.junit.Assert.assertEquals
@@ -230,6 +231,37 @@ class TcpDeviceServerTest {
             msg as HeaterProtocol.TempReport
             assertEquals(40f, msg.targetTemp)
             assertTrue(msg.isRunning)
+
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `jy401 simulator answers with same-command response`() = runBlocking {
+        withTimeout(20000) {
+            val port = freePort()
+            // JY-M401 请求与响应共用命令号（0x01），服务端需按请求优先解码
+            val server = TcpDeviceServer<JY_M401Protocol>(JY_M401Protocol::class, port = port)
+            server.useSimulator(JY_M401Simulator())
+            server.start()
+            awaitUntil { server.isRunning }
+
+            val engine = AnnotationProtocol(JY_M401Protocol::class)
+            val client = connectClient(port)
+            awaitUntil { server.clientCount == 1 }
+
+            val response = async { readFrame(client) }
+            delay(200)
+            withContext(Dispatchers.IO) {
+                client.getOutputStream().apply { write(engine.encode(JY_M401Protocol.LockQuery(1u))); flush() }
+            }
+
+            val msg = engine.decode(response.await())
+            assertTrue("expected LockStatusReport but was $msg", msg is JY_M401Protocol.LockStatusReport)
+            msg as JY_M401Protocol.LockStatusReport
+            assertEquals(1u.toUByte(), msg.index)
+            assertFalse(msg.locked)
 
             client.close()
             server.stop()

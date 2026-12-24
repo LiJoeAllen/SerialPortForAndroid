@@ -30,14 +30,14 @@ sealed interface MideaCabinetProtocol {
 
     /** 锁状态查询 01H → 0x81 */
     @Request(command = 0x01)
-    data object LockQuery : McuCommand
+    data object LockQuery : McuCommand, McuMessage
 
     @Response(command = 0x81)
     data class LockStatus(@Field(order = 0) val locked: Boolean) : McuMessage
 
     /** 门状态查询 02H → 0x82 */
     @Request(command = 0x02)
-    data object DoorQuery : McuCommand
+    data object DoorQuery : McuCommand, McuMessage
 
     @Response(command = 0x82)
     data class DoorStatus(
@@ -47,14 +47,14 @@ sealed interface MideaCabinetProtocol {
 
     /** 开锁 03H → 0x83 */
     @Request(command = 0x03)
-    data object Unlock : McuCommand
+    data object Unlock : McuCommand, McuMessage
 
     @Response(command = 0x83)
     data class UnlockResult(@Field(order = 0) val success: Boolean) : McuMessage
 
     /** 关锁 04H → 0x84 */
     @Request(command = 0x04)
-    data object Lock : McuCommand
+    data object Lock : McuCommand, McuMessage
 
     @Response(command = 0x84)
     data class LockResult(@Field(order = 0) val success: Boolean) : McuMessage
@@ -65,7 +65,7 @@ sealed interface MideaCabinetProtocol {
 
     /** 灯光控制 05H → 0x85 */
     @Request(command = 0x05)
-    data class LightControl(@Field(order = 0) val on: Boolean) : McuCommand
+    data class LightControl(@Field(order = 0) val on: Boolean) : McuCommand, McuMessage
 
     @Response(command = 0x85)
     data class LightStatus(@Field(order = 0) val on: Boolean) : McuMessage
@@ -76,7 +76,7 @@ sealed interface MideaCabinetProtocol {
 
     /** 温度设置 21H → 0xA1 */
     @Request(command = 0x21)
-    data class SetTemp(@Field(order = 0) val tempCelsius: Byte) : McuCommand
+    data class SetTemp(@Field(order = 0) val tempCelsius: Byte) : McuCommand, McuMessage
 
     @Response(command = 0xA1)
     data class SetTempResult(@Field(order = 0) val success: Boolean) : McuMessage
@@ -86,21 +86,21 @@ sealed interface MideaCabinetProtocol {
     data class AutoDefrost(
         @Field(order = 0) val intervalHours: UByte,
         @Field(order = 1) val durationMinutes: UByte,
-    ) : McuCommand
+    ) : McuCommand, McuMessage
 
     @Response(command = 0xA3)
     data class DefrostResult(@Field(order = 0) val success: Boolean) : McuMessage
 
     /** 手动化霜 24H → 0xA4 */
     @Request(command = 0x24)
-    data class ManualDefrost(@Field(order = 0) val durationMinutes: UByte) : McuCommand
+    data class ManualDefrost(@Field(order = 0) val durationMinutes: UByte) : McuCommand, McuMessage
 
     @Response(command = 0xA4)
     data class ManualDefrostResult(@Field(order = 0) val success: Boolean) : McuMessage
 
     /** 温控状态查询 25H → 0xA5 */
     @Request(command = 0x25)
-    data object ThermostatQuery : McuCommand
+    data object ThermostatQuery : McuCommand, McuMessage
 
     @Response(command = 0xA5)
     data class ThermostatStatus(

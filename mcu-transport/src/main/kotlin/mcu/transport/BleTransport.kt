@@ -1,5 +1,6 @@
 package mcu.transport
 
+import android.Manifest
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
@@ -7,6 +8,8 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,11 +146,23 @@ class BleTransport(
 
     override suspend fun open() {
         if (isOpen) return
+        requireBluetoothConnectPermission()
         try {
             connectToDevice()
             isOpen = true
         } catch (e: Exception) {
             throw IOException("BLE connect failed: $deviceAddress", e)
+        }
+    }
+
+    /** Android 12+ 连接 GATT 需要 BLUETOOTH_CONNECT 运行时权限。 */
+    private fun requireBluetoothConnectPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            throw IOException(
+                "Missing BLUETOOTH_CONNECT permission (Android 12+ 需要在应用层申请蓝牙权限)"
+            )
         }
     }
 
@@ -192,8 +207,13 @@ class BleTransport(
         connectResult = result
 
         val bluetoothManager =
-            context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+                ?: throw IOException("Bluetooth not supported on this device")
         val adapter = bluetoothManager.adapter
+            ?: throw IOException("Bluetooth not supported on this device")
+        if (!adapter.isEnabled) {
+            throw IOException("Bluetooth is disabled")
+        }
         val device = adapter.getRemoteDevice(deviceAddress)
 
         withContext(Dispatchers.IO) {

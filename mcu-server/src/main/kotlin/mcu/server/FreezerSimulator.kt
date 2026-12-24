@@ -1,6 +1,7 @@
 package mcu.server
 
 import mcu.device.annotation.FreezerV101Protocol
+import kotlin.math.roundToInt
 
 
 class FreezerSimulator(
@@ -24,12 +25,14 @@ class FreezerSimulator(
             FreezerV101Protocol.LockResult(index = req.index, state = 1u)
         }
         server.on(FreezerV101Protocol.SetTemp::class) { req ->
-            simTarget = req.tempCelsius; null
+            simTarget = req.tempCelsius.toFloat(); null
         }
         server.on(FreezerV101Protocol.BoardStatusQuery::class) {
             simTemp += (simTarget - simTemp) * 0.1f
             FreezerV101Protocol.BoardStatusReport(
-                thermostatOn = true, realTemp = simTemp, targetTemp = simTarget,
+                thermostatOn = true,
+                realTemp = simTemp.roundToInt().toByte(),
+                targetTemp = simTarget.roundToInt().toByte(),
                 compressorOn = simTemp > simTarget + 1f, condenserOn = true,
                 irTriggered = false, adLightOn = false, cabinetLightOn = false,
                 irReportMode = 0u, adLightMode = 0u, cabinetLightMode = 0u,

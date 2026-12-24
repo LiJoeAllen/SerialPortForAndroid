@@ -1,8 +1,10 @@
 package cn.heavenlybook.app.model
 
-enum class TransportType(val label: String) {
-    SERIAL("串口 Serial"),
-    TCP("网络 TCP"),
-    BLE("蓝牙 BLE"),
-    USB("USB"),
+import cn.heavenlybook.app.R
+
+enum class TransportType(val labelRes: Int) {
+    SERIAL(R.string.transport_serial),
+    TCP(R.string.transport_tcp),
+    BLE(R.string.transport_ble),
+    USB(R.string.transport_usb),
 }

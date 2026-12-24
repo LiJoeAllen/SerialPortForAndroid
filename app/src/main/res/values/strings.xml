@@ -1,3 +1,128 @@
 <resources>
     <string name="app_name">SerialPortForAndroid</string>
+    <string name="app_title">MCU 调试平台</string>
+
+    <!-- 底部导航 -->
+    <string name="nav_connection">连接</string>
+    <string name="nav_heater">加热器</string>
+    <string name="nav_monitor">监控</string>
+    <string name="nav_debug">调试</string>
+    <string name="nav_ota">升级</string>
+
+    <!-- 传输层 -->
+    <string name="transport_serial">串口 Serial</string>
+    <string name="transport_tcp">网络 TCP</string>
+    <string name="transport_ble">蓝牙 BLE</string>
+    <string name="transport_usb">USB</string>
+
+    <!-- 协议 -->
+    <string name="protocol_heater">加热器协议</string>
+    <string name="protocol_jy_m401">JY-M401 锁控板</string>
+    <string name="protocol_m109e">M109E 售货机</string>
+    <string name="protocol_freezer">小冻柜 V101</string>
+    <string name="protocol_wt24">WT24 格子柜</string>
+
+    <!-- 设备状态 -->
+    <string name="state_disconnected">未连接</string>
+    <string name="state_connecting">连接中…</string>
+    <string name="state_handshaking">协议握手…</string>
+    <string name="state_connected">已连接</string>
+    <string name="state_updating">固件升级中…</string>
+    <string name="state_reconnecting">重新连接…</string>
+    <string name="state_error">错误</string>
+
+    <!-- 连接页 -->
+    <string name="conn_device_state">设备状态</string>
+    <string name="conn_unknown_error">未知错误</string>
+    <string name="conn_transport_layer">传输层</string>
+    <string name="conn_serial_path">串口路径</string>
+    <string name="conn_baud_rate">波特率</string>
+    <string name="conn_tcp_host">主机地址</string>
+    <string name="conn_tcp_port">端口</string>
+    <string name="conn_ble_address">MAC 地址</string>
+    <string name="conn_ble_service_uuid">Service UUID</string>
+    <string name="conn_ble_char_uuid">Write/Notify UUID</string>
+    <string name="conn_usb_vendor_id">Vendor ID (HEX)</string>
+    <string name="conn_usb_product_id">Product ID (HEX)</string>
+    <string name="conn_protocol_layer">协议层</string>
+    <string name="conn_slave_id">从机地址 Slave ID (1-8)</string>
+    <string name="conn_local_simulator">本机模拟器服务端</string>
+    <string name="conn_local_simulator_desc">在手机上模拟 MCU 设备，App 通过 localhost 连接测试</string>
+    <string name="conn_start">启动</string>
+    <string name="conn_stop">停止</string>
+    <string name="conn_advanced">高级</string>
+    <string name="conn_auto_reconnect">自动重连 (ReconnectingTransport)</string>
+    <string name="conn_connect_failed">连接失败: %1$s</string>
+    <string name="conn_connecting">连接中…</string>
+    <string name="conn_connect">连接</string>
+    <string name="conn_disconnect">断开</string>
+    <string name="msg_ble_permission_required">需要蓝牙权限 BLUETOOTH_CONNECT 才能使用 BLE 连接</string>
+
+    <!-- 加热器 -->
+    <string name="heater_title">加热器控制</string>
+    <string name="heater_subtitle">基于 HeaterCapability 接口，通过 CommandQueue 发送命令 + ACK 匹配获取结果</string>
+    <string name="heater_current_temp">当前温度</string>
+    <string name="heater_set_temp">设置温度</string>
+    <string name="heater_set_temp_hint">HeaterDevice.setTemp() → controller.send() → CommandQueue.submit(ackMatcher=null)</string>
+    <string name="heater_unit_celsius">°C</string>
+    <string name="heater_send_set">发送设置\n(无 ACK)</string>
+    <string name="heater_query_title">查询状态（含 ACK 等待 + 重试）</string>
+    <string name="heater_query_hint">HeaterDevice.queryStatus() → controller.sendAndWait(ack=TempReport, RetryPolicy.few(2))</string>
+    <string name="heater_query">查询状态</string>
+    <string name="heater_status_current">当前: %1$s°C</string>
+    <string name="heater_status_target">目标: %1$s°C</string>
+    <string name="heater_status_running">运行中: %1$s</string>
+    <string name="heater_status_error_code">错误码: %1$d</string>
+    <string name="heater_observe_title">实时温度观测（Flow 自动订阅）</string>
+    <string name="heater_clear">清除</string>
+    <string name="device_not_connected">⚠️ 请先在「连接」页连接设备</string>
+
+    <!-- 监控 -->
+    <string name="monitor_rate_title">实时速率 (HexMonitor)</string>
+    <string name="monitor_tx">→ TX</string>
+    <string name="monitor_rx">← RX</string>
+    <string name="monitor_tx_total">TX 总量</string>
+    <string name="monitor_rx_total">RX 总量</string>
+    <string name="monitor_tx_count">TX 包</string>
+    <string name="monitor_rx_count">RX 包</string>
+    <string name="monitor_errors">错误</string>
+    <string name="monitor_tx_rate">TX 速率(K)</string>
+    <string name="monitor_rx_rate">RX 速率(K)</string>
+    <string name="monitor_hex_stream">实时 HEX 流 (replay=128)</string>
+    <string name="monitor_reset">重置</string>
+    <string name="monitor_empty">暂无数据，收发数据后自动显示</string>
+
+    <!-- 调试 -->
+    <string name="debug_log_title">SerialLogger 日志流</string>
+    <string name="debug_log_format">格式: [HH:mm:ss.SSS]  →/← TX/RX  HEX  // 解析</string>
+    <string name="debug_log_empty">暂无日志</string>
+    <string name="debug_frame_title">FrameAnalyzer 帧分析</string>
+    <string name="debug_hex_input">输入 HEX 字节 (空格分隔)</string>
+    <string name="debug_hex_invalid">⚠️ 请输入有效的 HEX 字节</string>
+    <string name="debug_analyze">分析帧结构</string>
+
+    <!-- OTA -->
+    <string name="ota_title">OTA 固件升级</string>
+    <string name="ota_flow">流程: Enter → Transfer(分包) → Verify → Reboot</string>
+    <string name="ota_config">升级配置</string>
+    <string name="ota_sim_packets">模拟分包数</string>
+    <string name="ota_state_idle">空闲</string>
+    <string name="ota_state_entering">进入升级模式…</string>
+    <string name="ota_state_transferring">传输固件中…</string>
+    <string name="ota_state_verifying">校验中…</string>
+    <string name="ota_state_rebooting">重启中…</string>
+    <string name="ota_state_completed">✅ 升级完成</string>
+    <string name="ota_state_failed">❌ 失败: %1$s</string>
+    <string name="ota_unknown">未知</string>
+    <string name="ota_progress">升级进度</string>
+    <string name="ota_packets">包: %1$d/%2$d</string>
+    <string name="ota_start">开始升级</string>
+    <string name="ota_cancel">取消</string>
+
+    <!-- ViewModel 提示 -->
+    <string name="msg_set_temp_sent">✅ 设置温度 %1$s°C 已发送</string>
+    <string name="msg_querying">⏳ 查询中…</string>
+    <string name="msg_query_result">✅ 当前=%1$s°C 目标=%2$s°C 运行=%3$s</string>
+    <string name="msg_error">❌ %1$s</string>
+    <string name="msg_ota_needs_transport">OTA 需要 monitorTransport，请通过 createConnection 传入</string>
 </resources>

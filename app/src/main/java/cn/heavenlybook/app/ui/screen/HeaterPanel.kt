@@ -1,5 +1,6 @@
 package cn.heavenlybook.app.ui.screen
 
+import cn.heavenlybook.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cn.heavenlybook.app.model.ConnectionHandle
 import mcu.core.HeaterStatus
@@ -50,9 +52,9 @@ fun HeaterPanel(
     ) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("加热器控制", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.heater_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "基于 HeaterCapability 接口，通过 CommandQueue 发送命令 + ACK 匹配获取结果",
+                    stringResource(R.string.heater_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -64,7 +66,7 @@ fun HeaterPanel(
                 modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("当前温度", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.heater_current_temp), style = MaterialTheme.typography.labelLarge)
                 Text(
                     "%.1f °C".format(currentTemp),
                     style = MaterialTheme.typography.displaySmall,
@@ -76,9 +78,9 @@ fun HeaterPanel(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("设置温度", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.heater_set_temp), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "HeaterDevice.setTemp() → controller.send() → CommandQueue.submit(ackMatcher=null)",
+                    stringResource(R.string.heater_set_temp_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -91,36 +93,36 @@ fun HeaterPanel(
                     OutlinedTextField(
                         value = targetTemp,
                         onValueChange = onTargetTempChange,
-                        label = { Text("°C") },
+                        label = { Text(stringResource(R.string.heater_unit_celsius)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
-                    Button(onClick = onSetTemp, enabled = connected) { Text("发送设置\n(无 ACK)") }
+                    Button(onClick = onSetTemp, enabled = connected) { Text(stringResource(R.string.heater_send_set)) }
                 }
             }
         }
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("查询状态（含 ACK 等待 + 重试）", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.heater_query_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "HeaterDevice.queryStatus() → controller.sendAndWait(ack=TempReport, RetryPolicy.few(2))",
+                    stringResource(R.string.heater_query_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onQueryStatus, enabled = connected) { Text("查询状态") }
+                Button(onClick = onQueryStatus, enabled = connected) { Text(stringResource(R.string.heater_query)) }
                 heaterStatus?.let { s ->
                     Spacer(Modifier.height(12.dp)); HorizontalDivider(); Spacer(Modifier.height(8.dp))
-                    Text("当前: ${s.currentTemp}°C"); Text("目标: ${s.targetTemp}°C")
-                    Text("运行中: ${if (s.isRunning) "✅" else "❌"}"); Text("错误码: ${s.errorCode}")
+                    Text(stringResource(R.string.heater_status_current, s.currentTemp)); Text(stringResource(R.string.heater_status_target, s.targetTemp))
+                    Text(stringResource(R.string.heater_status_running, if (s.isRunning) "✅" else "❌")); Text(stringResource(R.string.heater_status_error_code, s.errorCode))
                 }
             }
         }
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("实时温度观测（Flow 自动订阅）", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.heater_observe_title), style = MaterialTheme.typography.titleSmall)
                 Text(
                     "controller.messages.filterIsInstance<TempReport>().map { it.currentTemp }",
                     style = MaterialTheme.typography.bodySmall,
@@ -140,7 +142,7 @@ fun HeaterPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(result, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = onClearResult) { Text("清除") }
+                    TextButton(onClick = onClearResult) { Text(stringResource(R.string.heater_clear)) }
                 }
             }
         }
@@ -148,7 +150,7 @@ fun HeaterPanel(
         if (!connected) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "⚠️ 请先在「连接」页连接设备",
+                    stringResource(R.string.device_not_connected),
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.error
                 )

@@ -1,5 +1,7 @@
 package cn.heavenlybook.app.ui.navigation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,15 +21,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cn.heavenlybook.app.R
 import cn.heavenlybook.app.model.DemoPage
+import cn.heavenlybook.app.model.TransportType
 import cn.heavenlybook.app.ui.screen.ConnectionPanel
 import cn.heavenlybook.app.ui.screen.DebugPanel
 import cn.heavenlybook.app.ui.screen.HeaterPanel
 import cn.heavenlybook.app.ui.screen.MonitorPanel
 import cn.heavenlybook.app.ui.screen.OtaPanel
+import cn.heavenlybook.app.util.BlePermissions
 import cn.heavenlybook.app.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,6 +44,18 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
 
     val hexStats by viewModel.hexMonitor.stats.collectAsState()
 
+    val context = LocalContext.current
+    // BLE 连接前申请 BLUETOOTH_CONNECT（Android 12+），授权后再发起连接
+    val blePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants.values.all { it }) {
+            viewModel.connect()
+        } else {
+            viewModel.reportConnectionError(context.getString(R.string.msg_ble_permission_required))
+        }
+    }
+
     LaunchedEffect(currentPage) {
         if (currentPage != DemoPage.HEATER) viewModel.clearLastResult()
     }
@@ -44,7 +63,7 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("MCU 调试平台", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.app_title), fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
@@ -57,7 +76,7 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                         selected = currentPage == page,
                         onClick = { currentPage = page },
                         icon = { Text(page.icon, fontSize = 18.sp) },
-                        label = { Text(page.label, fontSize = 11.sp) },
+                        label = { Text(stringResource(page.labelRes), fontSize = 11.sp) },
                     )
                 }
             }
@@ -92,8 +111,8 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                     onUsbVendorIdChange = { viewModel.usbVendorId = it },
                     usbProductId = viewModel.usbProductId,
                     onUsbProductIdChange = { viewModel.usbProductId = it },
-                    modbusSlaveId = viewModel.modbusSlaveId,
-                    onModbusSlaveIdChange = { viewModel.modbusSlaveId = it },
+                    slaveId = viewModel.slaveId,
+                    onSlaveIdChange = { viewModel.slaveId = it },
                     useAutoReconnect = viewModel.useAutoReconnect,
                     onUseAutoReconnectChange = { viewModel.useAutoReconnect = it },
                     isConnecting = viewModel.isConnecting,
@@ -105,7 +124,15 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                     onServerPortChange = { viewModel.serverPort = it },
                     isServerRunning = viewModel.isServerRunning,
                     onToggleServer = { viewModel.toggleServer() },
-                    onConnect = { viewModel.connect() },
+                    onConnect = {
+                        if (viewModel.transportType == TransportType.BLE &&
+                            !BlePermissions.allGranted(context)
+                        ) {
+                            blePermissionLauncher.launch(BlePermissions.required())
+                        } else {
+                            viewModel.connect()
+                        }
+                    },
                     onDisconnect = { viewModel.disconnect() },
                 )
 
