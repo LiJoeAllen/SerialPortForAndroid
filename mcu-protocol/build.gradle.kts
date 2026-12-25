@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    id("java-library")
     id("maven-publish")
 }
 
@@ -24,7 +25,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":mcu-core"))
+    api(project(":mcu-core"))
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }

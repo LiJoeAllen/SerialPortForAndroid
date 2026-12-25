@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
+    id("maven-publish")
 }
 
 android {
@@ -25,15 +26,35 @@ android {
             isReturnDefaultValues = true
         }
     }
+
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
+    }
+}
+
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                groupId = rootProject.group.toString()
+                version = rootProject.version.toString()
+                artifactId = project.name
+                from(components["release"])
+            }
+        }
+    }
 }
 
 dependencies {
-    implementation(project(":mcu-core"))
-    implementation(project(":mcu-annotations"))
-    implementation(project(":mcu-protocol"))
-    implementation(project(":mcu-runtime"))
-    implementation(project(":mcu-device"))
-    implementation(libs.kotlinx.coroutines.core)
+    api(project(":mcu-core"))
+    api(project(":mcu-annotations"))
+    api(project(":mcu-protocol"))
+    api(project(":mcu-runtime"))
+    api(project(":mcu-device"))
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
     testImplementation(libs.junit)

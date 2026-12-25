@@ -19,16 +19,34 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
+    }
 }
 
-// Android Library 发布需在 gradle.properties 配置 android.libraryVariants 后才可用
-// 临时版本请使用本地 aar 或直接依赖源码
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                groupId = rootProject.group.toString()
+                version = rootProject.version.toString()
+                artifactId = project.name
+                from(components["release"])
+            }
+        }
+    }
+}
+
 dependencies {
-    implementation(project(":mcu-core"))
-    implementation(project(":mcu-annotations"))
-    implementation(project(":mcu-protocol"))
-    implementation(project(":mcu-device"))
-    implementation(libs.kotlinx.coroutines.core)
+    api(project(":mcu-core"))
+    api(project(":mcu-annotations"))
+    api(project(":mcu-protocol"))
+    api(project(":mcu-device"))
+    api(libs.kotlinx.coroutines.core)
     implementation(kotlin("reflect"))
     testImplementation(libs.junit)
     testImplementation(kotlin("reflect"))

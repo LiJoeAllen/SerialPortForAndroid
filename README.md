@@ -49,7 +49,40 @@ py/                Python 协议分析工具
 
 ### 添加依赖
 
-目前以源码模块方式引用（克隆本仓库后在 settings.gradle.kts 中 `include` 需要的模块）：
+#### 通过 JitPack 引用
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        maven("https://jitpack.io")
+        google()
+        mavenCentral()
+    }
+}
+
+// build.gradle.kts
+dependencies {
+    // JVM 模块
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-core:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-annotations:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-protocol:1.0.0")
+    // Android 模块
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-transport:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-device:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-runtime:1.0.0")
+    // 可选：串口 JNI / 模拟器服务端
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:sp:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-server:1.0.0")
+}
+```
+
+JitPack 坐标格式：`com.github.LiJoeAllen.SerialPortForAndroid:<模块名>:<版本/标签>`，
+可用版本见 [JitPack 页面](https://jitpack.io/#LiJoeAllen/SerialPortForAndroid)。
+
+#### 源码模块方式（本地开发/调试）
+
+克隆本仓库后在 settings.gradle.kts 中 `include` 需要的模块：
 
 ```kotlin
 // build.gradle.kts
@@ -63,11 +96,6 @@ dependencies {
     implementation(project(":sp"))
 }
 ```
-
-纯 JVM 模块（mcu-core / mcu-annotations / mcu-protocol）可先执行
-`./gradlew publishToMavenLocal` 发布到本地 Maven 仓库后使用
-`implementation("io.github.heavenlybook:mcu-core:1.0.0-SNAPSHOT")` 引用。
-Android 模块（mcu-transport / mcu-device / mcu-runtime）需通过 `project(...)` 源码引用。
 
 ### 三步完成通信
 

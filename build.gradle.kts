@@ -6,5 +6,5 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
 }
 
-group = "io.github.heavenlybook"
-version = "1.0.0-SNAPSHOT"
+group = "com.github.LiJoeAllen.SerialPortForAndroid"
+version = "1.0.0"
