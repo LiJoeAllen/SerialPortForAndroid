@@ -49,7 +49,7 @@ py/                Python 协议分析工具
 
 ### 添加依赖
 
-#### 通过 JitPack 引用
+#### 通过 JitPack 引用（推荐用 BOM 统一版本）
 
 ```kotlin
 // settings.gradle.kts
@@ -63,22 +63,28 @@ dependencyResolutionManagement {
 
 // build.gradle.kts
 dependencies {
+    // 用 BOM 统一管理所有模块版本，下方依赖无需再写版本号
+    implementation(platform("com.github.LiJoeAllen.SerialPortForAndroid:bom:1.1.0"))
+
     // JVM 模块
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-core:1.0.0")
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-annotations:1.0.0")
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-protocol:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-core")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-annotations")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-protocol")
     // Android 模块
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-transport:1.0.0")
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-device:1.0.0")
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-runtime:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-transport")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-device")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-runtime")
     // 可选：串口 JNI / 模拟器服务端
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:sp:1.0.0")
-    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-server:1.0.0")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:sp")
+    implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-server")
 }
 ```
 
-JitPack 坐标格式：`com.github.LiJoeAllen.SerialPortForAndroid:<模块名>:<版本/标签>`，
-可用版本见 [JitPack 页面](https://jitpack.io/#LiJoeAllen/SerialPortForAndroid)。
+BOM 约束的模块：`mcu-core`、`mcu-annotations`、`mcu-protocol`、`mcu-transport`、
+`mcu-device`、`mcu-runtime`、`mcu-server`、`sp`。
+
+也可以不引 BOM 逐个指定版本：`com.github.LiJoeAllen.SerialPortForAndroid:<模块名>:<版本/标签>`
+（可用版本见 [JitPack 页面](https://jitpack.io/#LiJoeAllen/SerialPortForAndroid)）。
 
 #### 源码模块方式（本地开发/调试）
 
