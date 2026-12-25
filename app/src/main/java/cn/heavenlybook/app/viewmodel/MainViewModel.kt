@@ -13,6 +13,7 @@ import cn.heavenlybook.app.model.ProtocolType
 import cn.heavenlybook.app.model.TransportType
 import cn.heavenlybook.app.util.createConnection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import android.content.Intent
 import android.os.Build
@@ -100,8 +101,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // ── 日志 / 监控 ─────────────────────────────────────────
     val logEntries = mutableStateListOf<SerialLogger.LogEntry>()
 
+    /** 连接状态收集协程（disconnect/重连时取消） */
+    private var stateJob: Job? = null
+
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        // 在主线程收集并写入 Compose SnapshotStateList
+        viewModelScope.launch {
             logger.observe().collect { logEntries.add(it) }
         }
     }
@@ -137,7 +142,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 先打开传输层并启动读循环，失败时不会残留 connectionHandle 被误判为已连接
                 handle.controller.start()
                 connectionHandle = handle
-                launch {
+                stateJob?.cancel()
+                stateJob = launch {
                     handle.controller.state.collect { s -> deviceState = s }
                 }
             } catch (e: Exception) {
@@ -150,6 +156,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun disconnect() {
         viewModelScope.launch {
+            stateJob?.cancel()
+            stateJob = null
             connectionHandle?.disconnect()
             connectionHandle = null
             deviceState = DeviceState.Disconnected

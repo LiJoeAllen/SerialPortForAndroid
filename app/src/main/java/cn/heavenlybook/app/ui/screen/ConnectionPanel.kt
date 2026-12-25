@@ -1,5 +1,6 @@
 package cn.heavenlybook.app.ui.screen
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,12 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +42,17 @@ import cn.heavenlybook.app.model.TransportType
 import cn.heavenlybook.app.util.stateColor
 import cn.heavenlybook.app.util.stateLabel
 import mcu.core.DeviceState
+
+/** 模拟器服务端可选的协议（与 DeviceSimulatorService.BUILTIN_PROTOCOLS 的 key 对应） */
+private val SIMULATOR_PROTOCOLS: List<Pair<String, Int>> = listOf(
+    "heater" to R.string.protocol_heater,
+    "freezer" to R.string.protocol_freezer,
+    "jy_m401" to R.string.protocol_jy_m401,
+    "m109e" to R.string.protocol_m109e,
+    "wt24" to R.string.protocol_wt24,
+    "lock36" to R.string.protocol_lock36,
+    "midea" to R.string.protocol_midea,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +90,8 @@ fun ConnectionPanel(
     connectionHandle: ConnectionHandle?,
     serverPort: String,
     onServerPortChange: (String) -> Unit,
+    serverProtocol: String,
+    onServerProtocolChange: (String) -> Unit,
     isServerRunning: Boolean,
     onToggleServer: () -> Unit,
     onConnect: () -> Unit,
@@ -267,6 +283,22 @@ fun ConnectionPanel(
                             enabled = true,
                         ) {
                             Text(stringResource(if (isServerRunning) R.string.conn_stop else R.string.conn_start))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SIMULATOR_PROTOCOLS.forEach { (key, labelRes) ->
+                            FilterChip(
+                                selected = serverProtocol == key,
+                                onClick = { if (!isServerRunning) onServerProtocolChange(key) },
+                                enabled = !isServerRunning,
+                                label = { Text(stringResource(labelRes), fontSize = 12.sp) },
+                            )
                         }
                     }
                 }

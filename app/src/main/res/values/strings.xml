@@ -20,6 +20,8 @@
     <string name="protocol_jy_m401">JY-M401 锁控板</string>
     <string name="protocol_m109e">M109E 售货机</string>
     <string name="protocol_freezer">小冻柜 V101</string>
+    <string name="protocol_lock36">36路锁控板</string>
+    <string name="protocol_midea">美的开门柜</string>
     <string name="protocol_wt24">WT24 格子柜</string>
 
     <!-- 设备状态 -->

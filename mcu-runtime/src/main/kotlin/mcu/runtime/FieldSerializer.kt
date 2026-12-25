@@ -43,6 +43,8 @@ internal object FieldSerializer {
     fun fieldByteSize(prop: KProperty<*>, ann: mcu.annotation.Field): Int {
         if (ann.size > 0) return ann.size
         val kc = prop.returnType.classifier as? KClass<*> ?: error("无法确定类型 ${prop.name}")
+        // 非缩放 Float 用 4 字节 IEEE754 原始位；带 scaling 的 Float 默认 2 字节定点数
+        if (kc == Float::class) return if (ann.scaling != 1f) 2 else 4
         return typeSize(kc)
     }
 
@@ -79,7 +81,7 @@ internal object FieldSerializer {
             is UInt -> be(v.toLong(), size)
             is Float -> {
                 if (ann.scaling != 1f) be((v * ann.scaling).toLong(), size)
-                else be(v.toRawBits().toLong(), 4)
+                else be(v.toRawBits().toLong(), size)
             }
             is String -> {
                 val bytes = v.toByteArray(Charsets.US_ASCII)

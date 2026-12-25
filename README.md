@@ -64,7 +64,7 @@ dependencyResolutionManagement {
 // build.gradle.kts
 dependencies {
     // 用 BOM 统一管理所有模块版本，下方依赖无需再写版本号
-    implementation(platform("com.github.LiJoeAllen.SerialPortForAndroid:bom:1.1.0"))
+    implementation(platform("com.github.LiJoeAllen.SerialPortForAndroid:bom:1.2.0"))
 
     // JVM 模块
     implementation("com.github.LiJoeAllen.SerialPortForAndroid:mcu-core")

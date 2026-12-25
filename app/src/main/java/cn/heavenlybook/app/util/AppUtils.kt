@@ -92,13 +92,14 @@ fun createConnection(
         }
     }
 
+    // 连接生命周期内共享的作用域：断开时由 ConnectionHandle.disconnect() 统一取消
+    val connectionScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
     // 2. 自动重连
-    val reconnectScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    val withReconnect = if (useAutoReconnect) ReconnectingTransport(base, reconnectScope) else base
+    val withReconnect = if (useAutoReconnect) ReconnectingTransport(base, connectionScope) else base
 
     // 3. 监控
-    val monitorScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    val monitored = LoggingTransport(withReconnect, hexMonitor, monitorScope)
+    val monitored = LoggingTransport(withReconnect, hexMonitor, connectionScope)
 
     // 4. 注解协议引擎
     val protocol = when (protocolType) {
@@ -114,10 +115,9 @@ fun createConnection(
     val controller = DeviceFactory.create(transport = monitored, protocol = protocol, frameParser = frameParser)
 
     // 6. 日志
-    val logScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    logScope.launch {
+    connectionScope.launch {
         controller.messages.collect { msg -> logger.logRx(data = byteArrayOf(), parsed = msg.toString()) }
     }
 
-    return ConnectionHandle(controller = controller, monitorTransport = monitored, coroutineScope = logScope)
+    return ConnectionHandle(controller = controller, monitorTransport = monitored, coroutineScope = connectionScope)
 }

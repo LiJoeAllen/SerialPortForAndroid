@@ -20,6 +20,8 @@
     <string name="protocol_jy_m401">JY-M401 Lock Board</string>
     <string name="protocol_m109e">M109E Vending</string>
     <string name="protocol_freezer">Freezer V101</string>
+    <string name="protocol_lock36">36-ch Lock Board</string>
+    <string name="protocol_midea">Midea Cabinet</string>
     <string name="protocol_wt24">WT24 Locker</string>
 
     <!-- Device state -->

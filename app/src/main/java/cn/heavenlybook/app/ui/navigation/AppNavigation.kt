@@ -122,6 +122,8 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                     connectionHandle = viewModel.connectionHandle,
                     serverPort = viewModel.serverPort,
                     onServerPortChange = { viewModel.serverPort = it },
+                    serverProtocol = viewModel.serverProtocol,
+                    onServerProtocolChange = { viewModel.serverProtocol = it },
                     isServerRunning = viewModel.isServerRunning,
                     onToggleServer = { viewModel.toggleServer() },
                     onConnect = {

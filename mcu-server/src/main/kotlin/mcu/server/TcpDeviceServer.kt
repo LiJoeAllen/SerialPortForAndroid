@@ -125,6 +125,9 @@ class TcpDeviceServer<T : Any>(
         private var handlerJob: Job? = null
         private val closed = AtomicBoolean(false)
 
+        // 每连接独立的帧解析器：处理 TCP 粘包/半包（无长度字段的协议为 null，退化为整块解码）
+        private val frameParser = engine.createFrameParser()
+
         fun handle() {
             handlerJob = scope.launch {
                 try {
@@ -137,17 +140,19 @@ class TcpDeviceServer<T : Any>(
                         val received = buf.copyOf(len)
                         _events.emit(MonitorEvent.Rx(hex = received.toHex(), message = null, parsed = "rx ${len}B"))
 
-                        var offset = 0
-                        while (offset < received.size) {
-                            val chunk = received.copyOfRange(offset, received.size)
+                        val frames = try {
+                            if (frameParser != null) frameParser.feed(received) else listOf(received)
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
+                        for (frame in frames) {
                             // 服务端解码请求帧：优先按 @Request 映射（兼容收发同命令号的协议如 JY-M401）
-                            val request = engine.decodeRequest(chunk)
-                            if (request != null) {
-                                handleRequest(request)
-                                offset += 1
-                            } else {
-                                offset = received.size
+                            val request = try {
+                                engine.decodeRequest(frame)
+                            } catch (_: Exception) {
+                                null
                             }
+                            if (request != null) handleRequest(request)
                         }
                     }
                 } catch (_: CancellationException) {
@@ -156,8 +161,6 @@ class TcpDeviceServer<T : Any>(
                 } finally { close() }
             }
         }
-
-        private fun estimateFrameSize(data: ByteArray): Int = data.size
 
         private suspend fun handleRequest(request: Message) {
             val handler = responseHandlers[request::class] ?: run {

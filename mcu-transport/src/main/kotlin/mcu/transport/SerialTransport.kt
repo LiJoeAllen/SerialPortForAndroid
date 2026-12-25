@@ -11,6 +11,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import serialport.android.SerialPort
@@ -70,6 +72,9 @@ class SerialTransport(
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
 
+    /** 读线程异常信号：通过 [observe] 的 Flow 抛出，让收集者（如 DeviceController）感知 */
+    private val _error = MutableSharedFlow<Throwable>(extraBufferCapacity = 1)
+
     @Volatile
     override var isOpen: Boolean = false
         private set
@@ -96,7 +101,7 @@ class SerialTransport(
     }
 
     override suspend fun close() {
-        if (!isOpen) return
+        if (!isOpen && serialPort == null) return
         isOpen = false
         readerJob?.cancel()
         readerJob = null
@@ -120,7 +125,10 @@ class SerialTransport(
         }
     }
 
-    override fun observe(): Flow<ByteArray> = _data.asSharedFlow()
+    override fun observe(): Flow<ByteArray> = merge(
+        _data.asSharedFlow(),
+        _error.map { throw it },
+    )
 
     /** 启动后台读协程。 */
     private fun startReader() {
@@ -148,18 +156,9 @@ class SerialTransport(
             } catch (e: Exception) {
                 if (isActive && isOpen) {
                     isOpen = false
-                    _data.fatal(e)
+                    _error.tryEmit(IOException("Serial port read error", e))
                 }
             }
-        }
-    }
-
-    private fun MutableSharedFlow<ByteArray>.fatal(error: Throwable) {
-        // 发射异常到 Flow，让收集者感知
-        try {
-            throw IOException("Serial port read error", error)
-        } catch (e: IOException) {
-            // SharedFlow 通过异常完成
         }
     }
 }

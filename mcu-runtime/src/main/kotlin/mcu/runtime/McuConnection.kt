@@ -37,15 +37,15 @@ class McuConnection<T : Any>(
 
     /**
      * 发送请求并等待响应（一应一答）。
+     *
+     * 响应类通过请求类上的 `@Response(command = ...)` 注解定位；
+     * 若请求类未标注 `@Response`，可使用 [send] 的 responseClass / ackMatcher 重载显式指定。
      */
     suspend fun send(
         request: Any,
         timeoutMs: Long = 5000,
     ): Message? {
-        require(request is Command) {
-            "${request::class.qualifiedName} 必须实现 McuCommand 接口"
-        }
-
+        requireCommand(request)
         val requestAnn = request::class.findAnnotation<Request>()
             ?: throw IllegalArgumentException("${request::class.qualifiedName} 缺少 @Request 注解")
 
@@ -56,18 +56,53 @@ class McuConnection<T : Any>(
 
         val responseClass = engine.getResponseClass(request::class)
             ?: throw IllegalArgumentException(
-                "${request::class.qualifiedName} 缺少 @Response 注解"
+                "${request::class.qualifiedName} 缺少 @Response 注解；" +
+                    "可在请求类上添加 @Response(command = ...)，或改用 send(request, responseClass) / send(request, ackMatcher)"
             )
 
-        val ackMatcher: (Message) -> Boolean = { msg -> msg::class == responseClass }
-
-        return controller.sendAndWait(
-            command = request as Command,
-            ackMatcher = ackMatcher,
-            timeoutMs = timeoutMs,
-            retry = retryPolicy,
-        )
+        return sendWithMatcher(request as Command, timeoutMs) { msg -> msg::class == responseClass }
     }
+
+    /**
+     * 显式指定响应类发送请求并等待响应（无需请求类上的 `@Response` 注解）。
+     */
+    suspend fun send(
+        request: Any,
+        responseClass: KClass<*>,
+        timeoutMs: Long = 5000,
+    ): Message? {
+        requireCommand(request)
+        return sendWithMatcher(request as Command, timeoutMs) { msg -> msg::class == responseClass }
+    }
+
+    /**
+     * 显式指定 ACK 匹配函数发送请求并等待响应（无需请求类上的 `@Response` 注解）。
+     */
+    suspend fun send(
+        request: Any,
+        ackMatcher: (Message) -> Boolean,
+        timeoutMs: Long = 5000,
+    ): Message? {
+        requireCommand(request)
+        return sendWithMatcher(request as Command, timeoutMs, ackMatcher)
+    }
+
+    private fun requireCommand(request: Any) {
+        require(request is Command) {
+            "${request::class.qualifiedName} 必须实现 McuCommand 接口"
+        }
+    }
+
+    private suspend fun sendWithMatcher(
+        command: Command,
+        timeoutMs: Long,
+        ackMatcher: (Message) -> Boolean,
+    ): Message? = controller.sendAndWait(
+        command = command,
+        ackMatcher = ackMatcher,
+        timeoutMs = timeoutMs,
+        retry = retryPolicy,
+    )
 
     // ═════════════════════════════════════════════════════════
     //  一应不答模式

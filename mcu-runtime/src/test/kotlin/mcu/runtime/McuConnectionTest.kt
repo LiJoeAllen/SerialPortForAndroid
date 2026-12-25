@@ -43,6 +43,10 @@ class McuConnectionTest {
         @Request(command = 0x02, noResponse = true)
         data class Notify(@Field(order = 0) val value: UByte) : McuCommand
 
+        /** 未标 @Response 的请求类（用于验证 send 显式指定响应类/matcher 的重载） */
+        @Request(command = 0x03)
+        data class PingBare(@Field(order = 0) val seq: UByte) : McuCommand, McuMessage
+
         @Event(command = 0x90)
         data object StudioEvent : McuMessage
     }
@@ -176,6 +180,61 @@ class McuConnectionTest {
             } catch (e: IllegalArgumentException) {
                 assertTrue(e.message!!.contains("McuCommand"))
             }
+            conn.disconnect()
+        }
+    }
+
+    @Test
+    fun `send without Response annotation gives actionable error`() = runBlocking {
+        withTimeout(3000) {
+            val transport = FakeTransport()
+            val conn = Mcu.connect(Proto::class, transport)
+            try {
+                conn.send(Proto.PingBare(1u))
+                fail("expected IllegalArgumentException")
+            } catch (e: IllegalArgumentException) {
+                val msg = e.message ?: ""
+                assertTrue(msg.contains("@Response"))
+                assertTrue(msg.contains("responseClass"))
+            }
+            conn.disconnect()
+        }
+    }
+
+    @Test
+    fun `send with explicit responseClass works without Response annotation`() = runBlocking {
+        withTimeout(5000) {
+            val transport = FakeTransport()
+            val conn = Mcu.connect(Proto::class, transport)
+            val pending = async { conn.send(Proto.PingBare(3u), Proto.Pong::class, timeoutMs = 2000) }
+
+            awaitUntil { transport.written.isNotEmpty() }
+            delay(100)
+            transport.feed(conn.engine.encodeObject(Proto.Pong(3u)))
+
+            val reply = pending.await()
+            assertTrue("expected Pong but was $reply", reply is Proto.Pong)
+            assertEquals(3u.toUByte(), (reply as Proto.Pong).seq)
+            conn.disconnect()
+        }
+    }
+
+    @Test
+    fun `send with explicit ackMatcher works`() = runBlocking {
+        withTimeout(5000) {
+            val transport = FakeTransport()
+            val conn = Mcu.connect(Proto::class, transport)
+            val pending = async {
+                conn.send(Proto.PingBare(5u), ackMatcher = { it is Proto.Pong }, timeoutMs = 2000)
+            }
+
+            awaitUntil { transport.written.isNotEmpty() }
+            delay(100)
+            transport.feed(conn.engine.encodeObject(Proto.Pong(5u)))
+
+            val reply = pending.await()
+            assertTrue(reply is Proto.Pong)
+            assertEquals(5u.toUByte(), (reply as Proto.Pong).seq)
             conn.disconnect()
         }
     }

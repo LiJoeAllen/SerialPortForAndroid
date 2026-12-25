@@ -16,7 +16,6 @@ import mcu.core.Message
 import mcu.core.Protocol
 import mcu.core.Transport
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
@@ -63,8 +62,9 @@ class CommandQueue(
     /** 命令通道——所有提交的命令在此排队 */
     private val commandChannel = Channel<EnqueuedCommand>(Channel.UNLIMITED)
 
-    /** 待匹配的 ACK 注册表 */
-    private val pendingAcks = ConcurrentHashMap<String, PendingAck>()
+    /** 待匹配的 ACK 注册表（按注册顺序 FIFO，由 [pendingLock] 保护） */
+    private val pendingLock = Any()
+    private val pendingAcks = LinkedHashMap<Int, PendingAck>()
 
     /** 序列号生成器 */
     private val seqCounter = AtomicInteger(0)
@@ -97,42 +97,48 @@ class CommandQueue(
         retry: RetryPolicy = RetryPolicy.none(),
     ): Message? {
         val deferred = CompletableDeferred<Message?>()
-        var ackId: String? = null
+        var ackId: Int? = null
 
         if (ackMatcher != null) {
-            ackId = "ack_${seqCounter.incrementAndGet()}"
-            pendingAcks[ackId] = PendingAck(ackMatcher, deferred)
+            val id = seqCounter.incrementAndGet()
+            ackId = id
+            synchronized(pendingLock) {
+                pendingAcks[id] = PendingAck(ackMatcher, deferred)
+            }
         }
 
         try {
             commandChannel.send(EnqueuedCommand(command, deferred, timeoutMs, retry, ackId))
             return deferred.await()
         } finally {
-            ackId?.let { pendingAcks.remove(it) }
+            ackId?.let { id -> synchronized(pendingLock) { pendingAcks.remove(id) } }
         }
     }
 
     /**
      * 通知 CommandQueue 收到了一条消息，用于 ACK 匹配。
      * 由外部（[DeviceController] 的读取循环）调用。
+     *
+     * 一条消息只完成 **最早注册且匹配** 的那一个 pending ACK（FIFO），
+     * 避免多个同类并发请求被同一条响应同时完成。
      */
     fun onMessage(message: Message) {
-        val toRemove = mutableListOf<String>()
-        for ((id, ack) in pendingAcks) {
-            if (ack.matcher(message)) {
-                toRemove.add(id)
-                ack.deferred.complete(message)
-            }
-        }
-        toRemove.forEach { pendingAcks.remove(it) }
+        val matched = synchronized(pendingLock) {
+            val entry = pendingAcks.entries.firstOrNull { it.value.matcher(message) }
+            if (entry != null) pendingAcks.remove(entry.key)
+            entry?.value
+        } ?: return
+        matched.deferred.complete(message)
     }
 
     /** 取消所有待处理的命令并停止处理器。 */
     fun cancelAll(error: Throwable = CancellationException("CommandQueue stopped")) {
-        pendingAcks.forEach { (_, ack) ->
-            ack.deferred.completeExceptionally(error)
+        val pending = synchronized(pendingLock) {
+            val list = pendingAcks.values.toList()
+            pendingAcks.clear()
+            list
         }
-        pendingAcks.clear()
+        pending.forEach { it.deferred.completeExceptionally(error) }
         processor.cancel()
     }
 
@@ -190,7 +196,7 @@ class CommandQueue(
         val deferred: CompletableDeferred<Message?>,
         val timeoutMs: Long,
         val retry: RetryPolicy,
-        val ackId: String?,
+        val ackId: Int?,
     )
 
     private data class PendingAck(

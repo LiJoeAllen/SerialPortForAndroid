@@ -146,14 +146,23 @@ class DeviceController(
         readJob = activeScope.launch {
             try {
                 transport.observe().collect { chunk ->
-                    val frames = if (frameParser != null) {
-                        frameParser.feed(chunk)
-                    } else {
-                        listOf(chunk)
+                    val frames = try {
+                        if (frameParser != null) {
+                            frameParser.feed(chunk)
+                        } else {
+                            listOf(chunk)
+                        }
+                    } catch (_: Exception) {
+                        emptyList() // 解析器异常：丢弃该块，不终止读循环
                     }
 
                     for (frame in frames) {
-                        val message = protocol.decode(frame)
+                        // 单帧解码失败（畸形负载/字段不足等）不应终止整个读循环
+                        val message = try {
+                            protocol.decode(frame)
+                        } catch (_: Exception) {
+                            null
+                        }
                         if (message != null) {
                             commandQueue.onMessage(message) // ACK 匹配
                             _messages.emit(message)        // 业务

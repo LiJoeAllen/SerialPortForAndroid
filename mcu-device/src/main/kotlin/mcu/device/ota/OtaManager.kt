@@ -62,7 +62,10 @@ class OtaManager(
      * @param retry   每包重试策略
      */
     suspend fun startUpdate(firmware: FirmwareInfo, retry: RetryPolicy = RetryPolicy.few(2)) {
-        if (_state.value == OtaState.TRANSFERRING) {
+        val state = _state.value
+        if (state == OtaState.ENTERING || state == OtaState.TRANSFERRING ||
+            state == OtaState.VERIFYING || state == OtaState.REBOOTING
+        ) {
             throw IOException("OTA already in progress")
         }
 
@@ -91,12 +94,16 @@ class OtaManager(
                 _state.value = OtaState.COMPLETED
                 _progress.value = OtaProgress(state = OtaState.COMPLETED, percent = 100f)
             } catch (e: CancellationException) {
-                _state.value = OtaState.FAILED
-                _progress.value = OtaProgress(
-                    state = OtaState.FAILED,
-                    percent = _progress.value.percent,
-                    error = e
-                )
+                // 用户调用 cancel() 时已先把状态置为 IDLE，这里不要覆盖回 FAILED
+                if (_state.value != OtaState.IDLE) {
+                    _state.value = OtaState.FAILED
+                    _progress.value = OtaProgress(
+                        state = OtaState.FAILED,
+                        percent = _progress.value.percent,
+                        error = e
+                    )
+                }
+                throw e
             } catch (e: Exception) {
                 _state.value = OtaState.FAILED
                 _progress.value = OtaProgress(
@@ -111,9 +118,10 @@ class OtaManager(
 
     /** 取消升级。 */
     fun cancel() {
-        updateJob?.cancel()
+        // 先置 IDLE 再取消协程，避免被取消协程的 catch 把状态覆盖为 FAILED
         _state.value = OtaState.IDLE
         _progress.value = OtaProgress.EMPTY
+        updateJob?.cancel()
     }
 
     private suspend fun enterUpdateMode() {

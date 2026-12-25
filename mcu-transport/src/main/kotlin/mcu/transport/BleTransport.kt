@@ -135,6 +135,16 @@ class BleTransport(
             writeResult?.complete(Unit)
         }
 
+        /** Android 13（API 33）以下系统调用此回调，通知数据在 characteristic.value 中 */
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+        ) {
+            characteristic.value?.let { _data.tryEmit(it) }
+        }
+
+        /** Android 13（API 33）及以上系统调用此回调；注意不要调用 super（会再次触发旧回调导致重复） */
         override fun onCharacteristicChanged(
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,

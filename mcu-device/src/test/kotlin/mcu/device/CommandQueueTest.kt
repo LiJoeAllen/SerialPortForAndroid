@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mcu.core.Protocol
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -159,6 +160,37 @@ class CommandQueueTest {
             awaitUntil { transport.written.size >= 5 }
 
             assertEquals(5, transport.written.size)
+            queue.cancelAll()
+        }
+    }
+
+    @Test
+    fun `one response completes only the first matching pending ack`() = runBlocking {
+        withTimeout(5000) {
+            val transport = FakeTransport()
+            val queue = CommandQueue(transport, FakeProtocol())
+            val ack1 = TestMessage(ba(0x81))
+            val ack2 = TestMessage(ba(0x82))
+
+            val job1 = async {
+                queue.submit(TestCommand("q1"), ackMatcher = { true }, timeoutMs = 5000)
+            }
+            awaitUntil { transport.written.size >= 1 }
+            val job2 = async {
+                queue.submit(TestCommand("q2"), ackMatcher = { true }, timeoutMs = 5000)
+            }
+            delay(100) // 等 job2 的 pendingAck 注册
+
+            // 第一条响应只能完成最早的 pending ACK（q1），q2 不能被“一响应多完成”
+            queue.onMessage(ack1)
+            awaitUntil { job1.isCompleted }
+            assertFalse(job2.isCompleted)
+
+            // q1 完成后处理器才发送 q2
+            awaitUntil { transport.written.size >= 2 }
+            queue.onMessage(ack2)
+            assertEquals(ack1, job1.await())
+            assertEquals(ack2, job2.await())
             queue.cancelAll()
         }
     }

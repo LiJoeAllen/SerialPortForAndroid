@@ -68,6 +68,19 @@ class TcpDeviceServerTest {
         buf.copyOf(n)
     }
 
+    /** 连续读取并按帧解析器拆出 [count] 帧（用于粘包场景）。 */
+    private suspend fun readFrames(socket: Socket, parser: mcu.core.FrameParser, count: Int): List<ByteArray> {
+        val frames = mutableListOf<ByteArray>()
+        val input = socket.getInputStream()
+        val buf = ByteArray(4096)
+        while (frames.size < count) {
+            val n = withContext(Dispatchers.IO) { input.read(buf) }
+            if (n < 0) throw IOException("stream closed")
+            frames.addAll(parser.feed(buf.copyOf(n)))
+        }
+        return frames
+    }
+
     @Test
     fun `request response round trip over tcp`() = runBlocking {
         withTimeout(20000) {
@@ -262,6 +275,73 @@ class TcpDeviceServerTest {
             msg as JY_M401Protocol.LockStatusReport
             assertEquals(1u.toUByte(), msg.index)
             assertFalse(msg.locked)
+
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `server handles two frames concatenated in one tcp packet`() = runBlocking {
+        withTimeout(20000) {
+            val port = freePort()
+            val server = TcpDeviceServer<HeaterProtocol>(HeaterProtocol::class, port = port)
+            server.on(HeaterProtocol.SetTemp::class) { req ->
+                HeaterProtocol.TempReport(25f, req.temp, true)
+            }
+            server.start()
+            awaitUntil { server.isRunning }
+
+            val engine = AnnotationProtocol(HeaterProtocol::class)
+            val parser = engine.createFrameParser()!!
+            val client = connectClient(port)
+            awaitUntil { server.clientCount == 1 }
+
+            // 两帧粘在一起，一次性发送
+            val f1 = engine.encode(HeaterProtocol.SetTemp(20f))
+            val f2 = engine.encode(HeaterProtocol.SetTemp(30f))
+            withContext(Dispatchers.IO) {
+                client.getOutputStream().apply { write(f1 + f2); flush() }
+            }
+
+            val frames = readFrames(client, parser, 2)
+            assertEquals(2, frames.size)
+            val temps = frames.map { (engine.decode(it) as HeaterProtocol.TempReport).targetTemp }.sorted()
+            assertEquals(listOf(20f, 30f), temps)
+
+            client.close()
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `server handles frame split across two tcp packets`() = runBlocking {
+        withTimeout(20000) {
+            val port = freePort()
+            val server = TcpDeviceServer<HeaterProtocol>(HeaterProtocol::class, port = port)
+            server.on(HeaterProtocol.QueryStatus::class) {
+                HeaterProtocol.TempReport(30f, 40f, true)
+            }
+            server.start()
+            awaitUntil { server.isRunning }
+
+            val engine = AnnotationProtocol(HeaterProtocol::class)
+            val parser = engine.createFrameParser()!!
+            val client = connectClient(port)
+            awaitUntil { server.clientCount == 1 }
+
+            val frame = engine.encode(HeaterProtocol.QueryStatus)
+            withContext(Dispatchers.IO) {
+                client.getOutputStream().apply { write(frame.copyOfRange(0, 3)); flush() }
+                Thread.sleep(200)
+                client.getOutputStream().apply { write(frame.copyOfRange(3, frame.size)); flush() }
+            }
+
+            val frames = readFrames(client, parser, 1)
+            assertEquals(1, frames.size)
+            val msg = engine.decode(frames[0]) as HeaterProtocol.TempReport
+            assertEquals(30f, msg.currentTemp)
+            assertEquals(40f, msg.targetTemp)
 
             client.close()
             server.stop()

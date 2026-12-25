@@ -1,8 +1,9 @@
 package mcu.device.ota
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mcu.core.Command
@@ -22,7 +23,7 @@ import org.junit.Test
 class OtaManagerTest {
 
     /** 发送后自动回一帧 ACK 的 Transport。 */
-    private class AutoAckTransport : Transport {
+    private class AutoAckTransport(private val delayMs: Long = 0) : Transport {
         @Volatile override var isOpen: Boolean = false
         val written = mutableListOf<ByteArray>()
         private val _rx = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
@@ -36,6 +37,7 @@ class OtaManagerTest {
         }
 
         override suspend fun send(data: ByteArray) {
+            if (delayMs > 0) delay(delayMs)
             written.add(data)
             _rx.emit(byteArrayOf(0x06)) // 模拟设备自动应答
         }
@@ -115,6 +117,33 @@ class OtaManagerTest {
             val manager = OtaManager(controller, AlwaysPassOtaProtocol())
             manager.cancel()
 
+            assertEquals(OtaState.IDLE, manager.state.value)
+            controller.stop()
+        }
+    }
+
+    @Test
+    fun `cancel during transfer ends in IDLE not FAILED`() = runBlocking {
+        withTimeout(30000) {
+            // 每包 150ms 延迟，确保能在 TRANSFERRING 阶段取消
+            val transport = AutoAckTransport(delayMs = 150)
+            val controller = DeviceController(transport, PassthroughProtocol())
+            controller.start()
+
+            val manager = OtaManager(controller, AlwaysPassOtaProtocol())
+            val firmware = FirmwareInfo(data = ByteArray(256), packetSize = 128)
+
+            val running = launch { manager.startUpdate(firmware) }
+            val deadline = System.currentTimeMillis() + 5000
+            while (manager.state.value != OtaState.TRANSFERRING && System.currentTimeMillis() < deadline) {
+                delay(10)
+            }
+            assertEquals(OtaState.TRANSFERRING, manager.state.value)
+
+            manager.cancel()
+            running.join()
+
+            // cancel() 后状态必须是 IDLE，不能被取消协程的 catch 覆盖成 FAILED
             assertEquals(OtaState.IDLE, manager.state.value)
             controller.stop()
         }

@@ -99,4 +99,26 @@ class FieldSerializerTest {
             assertTrue(e.message!!.contains("数据不足"))
         }
     }
+
+    data class PlainFloat(@Field(order = 0) val value: Float)
+
+    @Test
+    fun `unscaled float defaults to 4 bytes and roundtrips`() {
+        // 非缩放 Float 未指定 size 时默认 4 字节 IEEE754 原始位（与反序列化对齐）
+        val bytes = FieldSerializer.serializeFields(PlainFloat(1.5f))
+        assertEquals(4, bytes.size)
+        assertArrayEquals(byteArrayOf(0x3F, 0xC0.toByte(), 0x00, 0x00), bytes)
+
+        val out = FieldSerializer.deserializeFields(PlainFloat::class, bytes)
+        assertEquals(1.5f, out.value, 0.0001f)
+    }
+
+    data class ExplicitSizeFloat(@Field(order = 0, size = 4) val value: Float)
+
+    @Test
+    fun `explicit size float also roundtrips`() {
+        val bytes = FieldSerializer.serializeFields(ExplicitSizeFloat(-2.25f))
+        assertEquals(4, bytes.size)
+        assertEquals(-2.25f, FieldSerializer.deserializeFields(ExplicitSizeFloat::class, bytes).value, 0.0001f)
+    }
 }
